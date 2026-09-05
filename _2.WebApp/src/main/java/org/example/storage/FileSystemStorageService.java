@@ -19,16 +19,18 @@ import java.util.UUID;
 @Service
 public class FileSystemStorageService implements StorageService {
     private final Path rootLocation;
+
     public FileSystemStorageService(StorageProperties properties) {
         this.rootLocation = Paths.get(properties.getLocation());
     }
+
     @Override
     public void init() {
         try {
             if(!Files.exists(rootLocation))
                 Files.createDirectories(rootLocation);
         }catch (IOException e) {
-            throw new StorageException("Помилка створення папки", e);
+            throw new StorageException("Error creating folder", e);
         }
     }
 
@@ -40,9 +42,9 @@ public class FileSystemStorageService implements StorageService {
             if(resource.exists() || resource.isReadable())
                 return resource;
             else
-                throw new StorageException("Проблем читання файлу: "+filename);
+                throw new StorageException("Error reading file: "+filename);
         } catch(MalformedURLException e) {
-            throw new StorageException("Файл не знайдено: "+ filename, e);
+            throw new StorageException("File not found: "+ filename, e);
         }
     }
 
@@ -50,10 +52,10 @@ public class FileSystemStorageService implements StorageService {
     public String save(String base64) {
         try {
             if(base64.isEmpty()) {
-                throw new StorageException("Пустий base64");
+                throw new StorageException("Empty base64");
             }
             UUID uuid = UUID.randomUUID();
-            String [] charArray = base64.split(","); //розділяємо код картинки на дві частини, відділяємо розширення
+            String [] charArray = base64.split(","); // Splits image data into metadata and payload.
             String extension;
             System.out.println("-----------------"+ charArray[0]);
             switch (charArray[0]) {//check image's extension
@@ -64,33 +66,33 @@ public class FileSystemStorageService implements StorageService {
                     extension = "jpg";
                     break;
             }
-            String randomFileName = uuid.toString()+"."+extension; //робимо ім'я файліка: унікальне ім'я + розширення
-            java.util.Base64.Decoder decoder = Base64.getDecoder(); //створюємо екземпляр декодера
-            byte[] bytes = new byte[0]; // створюємо массив байтів
-            bytes = decoder.decode(charArray[1]); // декодуємо Base64 до вайтів
-            int [] imageSize = {32, 150, 300, 600, 1200}; // масив розмірів фотографій
+            String randomFileName = uuid.toString()+"."+extension; // Builds a unique file name with extension.
+            java.util.Base64.Decoder decoder = Base64.getDecoder(); // Creates a decoder instance.
+            byte[] bytes = new byte[0]; // Creates a byte array.
+            bytes = decoder.decode(charArray[1]); // Decodes Base64 into bytes.
+            int [] imageSize = {32, 150, 300, 600, 1200}; // Image sizes.
             try (var byteStream = new ByteArrayInputStream(bytes)) {
                 var image = ImageIO.read(byteStream);
-                for(int size : imageSize){ // в циклі створюємо фотки кожного розміру
-                    String directory= rootLocation.toString() +"/"+size+"_"+randomFileName; //створюємо папку де фотка буде зберігатися
+                for(int size : imageSize){ // Creates an image for each configured size.
+                    String directory= rootLocation.toString() +"/"+size+"_"+randomFileName; // Creates the output file path.
 // My Example
-//створюємо буфер для нової фотографії, де важливо вказуємо розширення яке буде у фотки та розмір (32х32, 150х150)
-                    //по типу оперативна пам'ять
+// Creates a buffer for the resized image.
+                    // Works like temporary in-memory storage.
                     BufferedImage newImg = ImageUtils.resizeImage(image,
                             extension=="jpg"? ImageUtils.IMAGE_JPEG : ImageUtils.IMAGE_PNG, size,size);
-                    ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream(); //створюємо Stream
-                    //фото записуємо у потік для отримання масиву байтів
-                    ImageIO.write(newImg, extension, byteArrayOutputStream); //за допомогою цього Stream записуємо в буфер фотографію згідно з розширенням
-                    byte [] newBytes = byteArrayOutputStream.toByteArray(); //з цього Stream знову отримуємо байти
+                    ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream(); // Creates a stream.
+                    // Writes the image to a stream to get the byte array.
+                    ImageIO.write(newImg, extension, byteArrayOutputStream); // Writes the resized image to the buffer.
+                    byte [] newBytes = byteArrayOutputStream.toByteArray(); // Gets bytes from the stream.
                     FileOutputStream out = new FileOutputStream(directory);
-                    out.write(newBytes); //байти зберігаємо у фійлову систему на сервері
+                    out.write(newBytes); // Saves bytes to the server file system.
                     out.close();
                 }
             }
 
             return randomFileName;
         } catch (IOException e) {
-            throw new StorageException("Проблема перетворення та збереження base64", e);
+            throw new StorageException("Error converting and saving base64", e);
         }
     }
 
@@ -101,8 +103,8 @@ public class FileSystemStorageService implements StorageService {
             Path filePath = load(size+"_"+removeFile);
             File file = new File(filePath.toString());
             if (file.delete()) {
-                System.out.println(removeFile + " Файл видалено.");
-            } else System.out.println(removeFile + " Файл не знайдено.");
+                System.out.println(removeFile + " File deleted.");
+            } else System.out.println(removeFile + " File not found.");
         }
     }
 
@@ -116,32 +118,32 @@ public class FileSystemStorageService implements StorageService {
         try {
             String extension="jpg";
             UUID uuid = UUID.randomUUID();
-            String randomFileName = uuid.toString()+"."+extension; //робимо ім'я файліка: унікальне ім'я + розширення
-            byte[] bytes = new byte[0]; // створюємо массив байтів
-            bytes = file.getBytes(); // беремо байти із файлу і їх перетворуємо у фото, розмір, який нам потрібно
-            int [] imageSize = {32, 150, 300, 600, 1200}; // масив розмірів фотографій
+            String randomFileName = uuid.toString()+"."+extension; // Builds a unique file name with extension.
+            byte[] bytes = new byte[0]; // Creates a byte array.
+            bytes = file.getBytes(); // Reads bytes from the file.
+            int [] imageSize = {32, 150, 300, 600, 1200}; // Image sizes.
             try (var byteStream = new ByteArrayInputStream(bytes)) {
                 var image = ImageIO.read(byteStream);
-                for(int size : imageSize){ // в циклі створюємо фотки кожного розміру
-                    String directory= rootLocation.toString() +"/"+size+"_"+randomFileName; //створюємо папку де фотка буде зберігатися
+                for(int size : imageSize){ // Creates an image for each configured size.
+                    String directory= rootLocation.toString() +"/"+size+"_"+randomFileName; // Creates the output file path.
 // My Example
-//створюємо буфер для нової фотографії, де важливо вказуємо розширення яке буде у фотки та розмір (32х32, 150х150)
-                    //по типу оперативна пам'ять
+// Creates a buffer for the resized image.
+                    // Works like temporary in-memory storage.
                     BufferedImage newImg = ImageUtils.resizeImage(image,
                             extension=="jpg"? ImageUtils.IMAGE_JPEG : ImageUtils.IMAGE_PNG, size,size);
-                    ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream(); //створюємо Stream
-                    //фото записуємо у потік для отримання масиву байтів
-                    ImageIO.write(newImg, extension, byteArrayOutputStream); //за допомогою цього Stream записуємо в буфер фотографію згідно з розширенням
-                    byte [] newBytes = byteArrayOutputStream.toByteArray(); //з цього Stream знову отримуємо байти
+                    ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream(); // Creates a stream.
+                    // Writes the image to a stream to get the byte array.
+                    ImageIO.write(newImg, extension, byteArrayOutputStream); // Writes the resized image to the buffer.
+                    byte [] newBytes = byteArrayOutputStream.toByteArray(); // Gets bytes from the stream.
                     FileOutputStream out = new FileOutputStream(directory);
-                    out.write(newBytes); //байти зберігаємо у фійлову систему на сервері
+                    out.write(newBytes); // Saves bytes to the server file system.
                     out.close();
                 }
             }
 
             return randomFileName;
         } catch (IOException e) {
-            throw new StorageException("Проблема перетворення та збереження base64", e);
+            throw new StorageException("Error converting and saving base64", e);
         }
     }
 
@@ -150,7 +152,7 @@ public class FileSystemStorageService implements StorageService {
         try {
             String extension = format.name().toLowerCase();
             String randomFileName = UUID.randomUUID().toString()+"."+extension;
-            int [] imageSize = {32, 150, 300, 600, 1200}; // масив розмірів фотографій
+            int [] imageSize = {32, 150, 300, 600, 1200}; // Image sizes.
             BufferedImage bufferedImage = ImageIO.read(new ByteArrayInputStream(file.getBytes()));
             for(int size : imageSize) {
                 String fileOutputSave = rootLocation.toString()+"/"+size+"_"+randomFileName;
@@ -161,7 +163,7 @@ public class FileSystemStorageService implements StorageService {
             }
             return randomFileName;
         }catch (IOException e) {
-            throw new StorageException("Проблема перетворення фото", e);
+            throw new StorageException("Error converting image", e);
         }
     }
 }

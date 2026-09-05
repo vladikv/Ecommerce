@@ -39,7 +39,7 @@ public class AccountService {
     public void register(RegisterDTO request) {
         var user = userRepository.findByEmail(request.getEmail());
         if(user.isPresent())
-            throw new UsernameNotFoundException("Дана пошта зареєстрована!");
+            throw new UsernameNotFoundException("This email is already registered!");
         UserEntity newUser = accountMapper.itemDtoToUser(request);
         newUser.setPassword(passwordEncoder.encode(request.getPassword()));
         userRepository.save(newUser);

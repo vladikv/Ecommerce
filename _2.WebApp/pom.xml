@@ -40,7 +40,7 @@
             <version>2.2.0</version>
         </dependency>
 
-        <!-- ✅ MariaDB драйвер -->
+        <!-- MariaDB driver -->
         <dependency>
             <groupId>org.mariadb.jdbc</groupId>
             <artifactId>mariadb-java-client</artifactId>

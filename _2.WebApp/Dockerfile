@@ -1,14 +1,14 @@
 
 FROM eclipse-temurin:26-jdk-alpine
 
-# Робоча директорія в контейнері
+# Working directory in the container
 WORKDIR /app
 
-# Копіюємо зібраний JAR
+# Copy the built JAR
 COPY target/spu123.jar app.jar
 
-# Порт Spring Boot
+# Spring Boot port
 EXPOSE 8080
 
-# Запуск
+# Start the application
 CMD ["java", "-jar", "app.jar"]

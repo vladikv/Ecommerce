@@ -1,7 +1,7 @@
 const HomePage = () => {
     return (
       <>
-          <h1>Головна сторінка</h1>
+          <h1>Home Page</h1>
       </>
     );
 }

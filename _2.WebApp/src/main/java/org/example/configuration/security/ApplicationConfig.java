@@ -35,16 +35,16 @@ public class ApplicationConfig {
             public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
                 var userEntity = repository.findByEmail(username).orElseThrow(()
                         -> new UsernameNotFoundException("User not found"));
-                //Інформація про користувача і список його ролей
+                // User information and the list of assigned roles.
                 var roles = getRoles(userEntity);
                 var userDetails = new User(userEntity.getEmail(), userEntity.getPassword(), roles);
-                return userDetails; // якщо є, то створюється новий юзер на основі того, що в БД
+                return userDetails; // If found, creates Spring Security user details from the database record.
             }
             private Collection<? extends GrantedAuthority> getRoles(UserEntity userEntity) {
                 var roles = userRoleRepository.findByUser(userEntity);
-                String [] userRoles = roles.stream()                                      //витягується списочок ролей, які є у юзера
+                String [] userRoles = roles.stream()                                      // Gets the user's role list.
                         .map((role) -> role.getRole().getName()).toArray(String []:: new);
-                Collection<GrantedAuthority> authorityCollections =                               //створюється нова колекція authorityCollections
+                Collection<GrantedAuthority> authorityCollections =                               // Creates a GrantedAuthority collection.
                         AuthorityUtils.createAuthorityList(userRoles);
                 return authorityCollections;
             }

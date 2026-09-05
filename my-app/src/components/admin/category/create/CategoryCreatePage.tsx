@@ -80,7 +80,7 @@ const CategoryCreatePage = () => {
     return (
         <>
             <div className="mx-auto text-center">
-                <h1 className="text-3xl  font-bold text-black sm:text-4xl">Додати категорій</h1>
+                <h1 className="text-3xl  font-bold text-black sm:text-4xl">Add Category</h1>
             </div>
 
             <form onSubmit={handleSubmit} className={"mt-4"}>

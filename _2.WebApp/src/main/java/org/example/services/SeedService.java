@@ -37,8 +37,8 @@ public class SeedService {
         if (userRepository.count() == 0) {
             var user = new UserEntity().builder()
                     .email("admin@gmail.com")
-                    .firstName("Микола")
-                    .lastName("Підкаблучник")
+                    .firstName("Mykola")
+                    .lastName("Pidkabluchnyk")
                     .phone("098 34 34 221")
                     .password(passwordEncoder.encode("123456"))
                     .build();

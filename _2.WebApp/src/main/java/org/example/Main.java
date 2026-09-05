@@ -29,7 +29,7 @@ public class Main {
                seedService.seedUserData();
            }
            catch (Exception ex) {
-               System.out.println("----------Щось пішло не так------------"+ ex.getMessage());
+               System.out.println("----------Something went wrong------------"+ ex.getMessage());
            }
         });
     }

@@ -7,9 +7,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Data
 public class CategoryCreateDTO {
-    @NotBlank(message = "Назва є обов'язковою")
+    @NotBlank(message = "Name is required")
     private String name;
-    @NotBlank(message = "Опис є обов'язковим")
+    @NotBlank(message = "Description is required")
     private String description;
     private MultipartFile image;
 }

@@ -17,7 +17,7 @@ const DefaultHeader = () => {
                         {!isAuth ? (
                             <Link to={"login"}
                                   className={"block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white"}>
-                                Вхід
+                                Login
                             </Link>
                         ) : (
                             <>
@@ -27,7 +27,7 @@ const DefaultHeader = () => {
                                 </Link>
                                 <Link to={"logout"}
                                       className={"block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white"}>
-                                    Вийти
+                                    Logout
                                 </Link>
                             </>
 

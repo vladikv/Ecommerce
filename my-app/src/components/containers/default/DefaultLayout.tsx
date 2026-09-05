@@ -6,7 +6,7 @@ const DefaultLayout = () => {
         <>
             <DefaultHeader />
             <div className="mx-auto max-w-7xl px-6 lg:px-8">
-                {/* Сюди підставляється компонет один із групи комеонетів, які відносяться до даного Layout */}
+                {/* Renders the nested route component for this layout. */}
                 <Outlet/>
             </div>
         </>

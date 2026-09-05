@@ -54,7 +54,7 @@ function LoginPage() {
     return (
         <>
             <div className="mx-auto text-center">
-                <h1 className="text-3xl  font-bold text-black sm:text-4xl">Вхід</h1>
+                <h1 className="text-3xl  font-bold text-black sm:text-4xl">Login</h1>
             </div>
             <Formik
                 initialValues={initialValues}

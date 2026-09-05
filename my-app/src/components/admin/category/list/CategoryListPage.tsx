@@ -41,7 +41,7 @@ const CategoryListPage = () => {
             <td className="px-6 py-4">
                 <button
                     className="mr-4 bg-transparent hover:bg-blue-500 text-blue-700 font-semibold hover:text-white py-2 px-4 border border-blue-500 hover:border-transparent rounded">
-                    Змінить
+                    Edit
                 </button>
 
                 <ModalDelete
@@ -58,7 +58,7 @@ const CategoryListPage = () => {
         <>
             <div className="mx-auto max-w-2xl lg:text-center">
                 <h1 className={"mt-2 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl"}>
-                    Список категорій
+                    Category List
                 </h1>
             </div>
 
@@ -74,10 +74,10 @@ const CategoryListPage = () => {
                     <thead className="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
                     <tr>
                         <th scope="col" className="px-6 py-3">
-                            Назва
+                            Name
                         </th>
                         <th scope="col" className="px-6 py-3">
-                            Опис
+                            Description
                         </th>
                         <th scope="col" className="px-6 py-3">
 
