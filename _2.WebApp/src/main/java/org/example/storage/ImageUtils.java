@@ -23,15 +23,7 @@ public class ImageUtils
     public static final int IMAGE_PNG = 1;
     public static final int IMAGE_GIF = 2;
 
-    /**
-     * Resizes an image
-     *
-     * @param imgName The image name to resize. Must be the complet path to the file
-     * @param type int
-     * @param maxWidth The image's max width
-     * @param maxHeight The image's max height
-     * @return A resized <code>BufferedImage</code>
-     */
+   
     public static BufferedImage resizeImage(String imgName, int type, int maxWidth, int maxHeight)
     {
         try {
@@ -43,19 +35,7 @@ public class ImageUtils
         }
     }
 
-    /**
-     * Resizes an image.
-     *
-     * @param image
-     *            The image to resize
-     * @param maxWidth
-     *            The image's max width
-     * @param maxHeight
-     *            The image's max height
-     * @return A resized <code>BufferedImage</code>
-     * @param type
-     *            int
-     */
+
     public static BufferedImage resizeImage(BufferedImage image, int type, int maxWidth, int maxHeight)
     {
         Dimension largestDimension = new Dimension(maxWidth, maxHeight);
@@ -81,15 +61,7 @@ public class ImageUtils
         return createHeadlessSmoothBufferedImage(image, type, imageWidth, imageHeight);
     }
 
-    /**
-     * Saves an image to the disk.
-     *
-     * @param image  The image to save
-     * @param toFileName The filename to use
-     * @param type The image type. Use <code>ImageUtils.IMAGE_JPEG</code> to save as JPEG images,
-     *  or <code>ImageUtils.IMAGE_PNG</code> to save as PNG.
-     * @return <code>false</code> if no appropriate writer is found
-     */
+
     public static boolean saveImage(BufferedImage image, String toFileName, int type)
     {
         try {
@@ -101,14 +73,7 @@ public class ImageUtils
         }
     }
 
-    /**
-     * Compress and save an image to the disk. Currently this method only supports JPEG images.
-     *
-     * @param image The image to save
-     * @param toFileName The filename to use
-     * @param type The image type. Use <code>ImageUtils.IMAGE_JPEG</code> to save as JPEG images,
-     * or <code>ImageUtils.IMAGE_PNG</code> to save as PNG.
-     */
+
     public static void saveCompressedImage(BufferedImage image, String toFileName, int type)
     {
         try {
@@ -139,19 +104,7 @@ public class ImageUtils
         }
     }
 
-    /**
-     * Creates a <code>BufferedImage</code> from an <code>Image</code>. This method can // I AM MAN
-     * function on a completely headless system. This especially includes Linux and Unix systems
-     * that do not have the X11 libraries installed, which are required for the AWT subsystem to
-     * operate. This method uses nearest neighbor approximation, so it's quite fast. Unfortunately,
-     * the result is nowhere near as nice looking as the createHeadlessSmoothBufferedImage method.
-     *
-     * @param image  The image to convert
-     * @param w The desired image width
-     * @param h The desired image height
-     * @return The converted image
-     * @param type int
-     */
+
     public static BufferedImage createHeadlessBufferedImage(BufferedImage image, int type, int width, int height)
     {
         if (type == ImageUtils.IMAGE_PNG) { // && hasAlpha(image)) {
@@ -172,18 +125,7 @@ public class ImageUtils
         return bi;
     }
 
-    /**
-     * Creates a <code>BufferedImage</code> from an <code>Image</code>. This method can
-     * function on a completely headless system. This especially includes Linux and Unix systems
-     * that do not have the X11 libraries installed, which are required for the AWT subsystem to
-     * operate. The resulting image will be smoothly scaled using bilinear filtering.
-     *
-     * @param source The image to convert
-     * @param w The desired image width
-     * @param h The desired image height
-     * @return The converted image
-     * @param type  int
-     */
+
     public static BufferedImage createHeadlessSmoothBufferedImage(BufferedImage source, int type, int width, int height)
     {
         if (type == ImageUtils.IMAGE_PNG && hasAlpha(source)) {
@@ -259,12 +201,7 @@ public class ImageUtils
         return rgb;
     }
 
-    /**
-     * Determines if the image has transparent pixels.
-     *
-     * @param image The image to check for transparent pixel.s
-     * @return <code>true</code> of <code>false</code>, according to the result
-     */
+
     public static boolean hasAlpha(Image image)
     {
         try {

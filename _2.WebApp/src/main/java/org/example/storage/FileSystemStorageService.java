@@ -75,8 +75,8 @@ public class FileSystemStorageService implements StorageService {
                 var image = ImageIO.read(byteStream);
                 for(int size : imageSize){ // Creates an image for each configured size.
                     String directory= rootLocation.toString() +"/"+size+"_"+randomFileName; // Creates the output file path.
-// My Example
-// Creates a buffer for the resized image.
+                    // My Example
+                    // Creates a buffer for the resized image.
                     // Works like temporary in-memory storage.
                     BufferedImage newImg = ImageUtils.resizeImage(image,
                             extension=="jpg"? ImageUtils.IMAGE_JPEG : ImageUtils.IMAGE_PNG, size,size);
@@ -126,8 +126,8 @@ public class FileSystemStorageService implements StorageService {
                 var image = ImageIO.read(byteStream);
                 for(int size : imageSize){ // Creates an image for each configured size.
                     String directory= rootLocation.toString() +"/"+size+"_"+randomFileName; // Creates the output file path.
-// My Example
-// Creates a buffer for the resized image.
+                    // My Example
+                    // Creates a buffer for the resized image.
                     // Works like temporary in-memory storage.
                     BufferedImage newImg = ImageUtils.resizeImage(image,
                             extension=="jpg"? ImageUtils.IMAGE_JPEG : ImageUtils.IMAGE_PNG, size,size);
