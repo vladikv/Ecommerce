@@ -1,1 +1,21 @@
+# IDE
 .idea/
+.vscode/
+*.iml
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Uploaded images (runtime data)
+**/uploading/
+
+# Build output
+target/
+node_modules/
+dist/
+
+# OS
+.DS_Store
+Thumbs.db
