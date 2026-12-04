@@ -3,6 +3,7 @@ package org.example.controllers;
 import org.example.exception.GlobalExceptionHandler;
 import org.example.mappers.CategoryMapper;
 import org.example.repositories.CategoryRepository;
+import org.example.repositories.ProductRepository;
 import org.example.storage.StorageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,7 +25,7 @@ class CategoryControllerWebTest {
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new CategoryController(repository, mock(CategoryMapper.class), storageService))
+        mvc = MockMvcBuilders.standaloneSetup(new CategoryController(repository, mock(CategoryMapper.class), storageService, mock(ProductRepository.class)))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }

@@ -1,12 +1,12 @@
 package org.example.dto.product;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Data
@@ -18,9 +18,11 @@ public class ProductUpdateDTO {
     @Size(max = 4000, message = "Description must be at most 4000 characters")
     private String description;
 
-    // Update currently replaces all images, so new ones are required
-    @NotEmpty(message = "At least one image is required")
-    private List<MultipartFile> images;
+    /** New images to add; optional. */
+    private List<MultipartFile> images = new ArrayList<>();
+
+    /** Ids of the product's current images to delete; the others are kept. */
+    private List<Integer> removeImageIds = new ArrayList<>();
 
     @Positive(message = "Category is required")
     private int categoryId;

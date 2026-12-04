@@ -7,9 +7,11 @@ import org.example.dto.category.CategoryCreateDTO;
 import org.example.dto.category.CategoryItemDTO;
 import org.example.dto.category.CategoryUpdateDTO;
 import org.example.entities.CategoryEntity;
+import org.example.exception.ConflictException;
 import org.example.exception.ResourceNotFoundException;
 import org.example.mappers.CategoryMapper;
 import org.example.repositories.CategoryRepository;
+import org.example.repositories.ProductRepository;
 import org.example.storage.FileSaveFormat;
 import org.example.storage.StorageService;
 import org.springframework.http.HttpStatus;
@@ -27,6 +29,7 @@ public class CategoryController {
     private final CategoryRepository categoryRepository;
     private final CategoryMapper categoryMapper;
     private final StorageService storageService;
+    private final ProductRepository productRepository;
 
     @GetMapping()
     public ResponseEntity<List<CategoryItemDTO>> index() {
@@ -69,6 +72,10 @@ public class CategoryController {
     @DeleteMapping(value = "{id}")
     public ResponseEntity<Void> deleteCategory(@PathVariable int id) {
         var category = findCategory(id);
+        // Without this check the database rejects the delete (foreign key) and the client gets a 500.
+        if (productRepository.existsByCategoryId(id)) {
+            throw new ConflictException("Category \"" + category.getName() + "\" has products: delete or move them first");
+        }
         if (category.getImage() != null && !category.getImage().isEmpty()) {
             storageService.removeFile(category.getImage());
         }
