@@ -109,7 +109,7 @@ After startup:
 ## Project Structure
 
 ```
-ecommerce-spring-react/
+Ecommerce/
 ├── _2.WebApp/          # Spring Boot backend
 │   ├── src/main/java/org/example/
 │   │   ├── configuration/  # CORS, static files, JWT & Spring Security
