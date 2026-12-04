@@ -3,6 +3,7 @@ package org.example.controllers;
 import org.example.dto.category.CategoryItemDTO;
 import org.example.dto.category.CategoryUpdateDTO;
 import org.example.entities.CategoryEntity;
+import org.example.exception.ResourceNotFoundException;
 import org.example.mappers.CategoryMapper;
 import org.example.repositories.CategoryRepository;
 import org.example.storage.StorageService;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -53,10 +55,10 @@ class CategoryControllerTest {
     }
 
     @Test
-    void getById_whenMissing_returns404() {
+    void getById_whenMissing_throwsNotFound() {
         when(categoryRepository.findById(42)).thenReturn(Optional.empty());
 
-        assertThat(controller.getById(42).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThatThrownBy(() -> controller.getById(42)).isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test

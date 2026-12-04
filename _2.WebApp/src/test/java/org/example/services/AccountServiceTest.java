@@ -4,6 +4,7 @@ import org.example.configuration.security.JwtService;
 import org.example.dto.account.LoginDto;
 import org.example.dto.account.RegisterDTO;
 import org.example.entities.UserEntity;
+import org.example.exception.EmailAlreadyExistsException;
 import org.example.mappers.AccountMapper;
 import org.example.repositories.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -12,7 +13,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
@@ -54,8 +55,16 @@ class AccountServiceTest {
         when(passwordEncoder.matches("wrong", "hashed")).thenReturn(false);
 
         assertThatThrownBy(() -> accountService.login(new LoginDto("admin@gmail.com", "wrong")))
-                .isInstanceOf(UsernameNotFoundException.class);
+                .isInstanceOf(BadCredentialsException.class);
         verify(jwtService, never()).generateAccessToken(any());
+    }
+
+    @Test
+    void login_withUnknownEmail_throwsSameErrorAsWrongPassword() {
+        when(userRepository.findByEmail("nobody@gmail.com")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> accountService.login(new LoginDto("nobody@gmail.com", "secret")))
+                .isInstanceOf(BadCredentialsException.class);
     }
 
     @Test
@@ -64,7 +73,7 @@ class AccountServiceTest {
         var dto = RegisterDTO.builder().email("admin@gmail.com").password("secret").build();
 
         assertThatThrownBy(() -> accountService.register(dto))
-                .isInstanceOf(UsernameNotFoundException.class);
+                .isInstanceOf(EmailAlreadyExistsException.class);
         verify(userRepository, never()).save(any());
     }
 

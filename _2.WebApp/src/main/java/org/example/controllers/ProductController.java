@@ -1,13 +1,16 @@
 package org.example.controllers;
 
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.example.dto.product.ProductCreateDTO;
 import org.example.dto.product.ProductItemDTO;
 import org.example.dto.product.ProductUpdateDTO;
 import org.example.entities.ProductEntity;
 import org.example.entities.ProductImageEntity;
+import org.example.exception.ResourceNotFoundException;
 import org.example.mappers.ProductMapper;
+import org.example.repositories.CategoryRepository;
 import org.example.repositories.ProductImageRepository;
 import org.example.repositories.ProductRepository;
 import org.example.storage.FileSaveFormat;
@@ -28,12 +31,14 @@ import java.util.Optional;
 public class ProductController {
     private final ProductRepository productRepository;
     private final ProductImageRepository productImageRepository;
+    private final CategoryRepository categoryRepository;
     private final ProductMapper productMapper;
     private final StorageService storageService;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<ProductItemDTO> create(@ModelAttribute ProductCreateDTO dto)
+    public ResponseEntity<ProductItemDTO> create(@Valid @ModelAttribute ProductCreateDTO dto)
     {
+        ensureCategoryExists(dto.getCategoryId());
         var p = productMapper.productByCreateProductDTO(dto);
         p.setImages(new ArrayList<>());
         productRepository.save(p);
@@ -51,10 +56,11 @@ public class ProductController {
     }
 
     @PutMapping(value = "{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<ProductItemDTO> updateProduct(@PathVariable int id, @ModelAttribute ProductUpdateDTO dto) {
+    public ResponseEntity<ProductItemDTO> updateProduct(@PathVariable int id, @Valid @ModelAttribute ProductUpdateDTO dto) {
         Optional<ProductEntity> existingProduct = productRepository.findById(id);
 
         if (existingProduct.isPresent()) {
+            ensureCategoryExists(dto.getCategoryId());
             ProductEntity product = productMapper.productByUpdateProductDTO(dto);
             product.setImages(new ArrayList<>());
             product.setId(id);
@@ -80,7 +86,7 @@ public class ProductController {
             productRepository.save(product);
             return ResponseEntity.ok().body(productMapper.productToItemDTO(product));
         } else {
-            return ResponseEntity.notFound().build();
+            throw new ResourceNotFoundException("Product", id);
         }
     }
 
@@ -88,7 +94,7 @@ public class ProductController {
     public ResponseEntity<ProductItemDTO> getProduct(@PathVariable int id) {
         return productRepository.findById(id)
                 .map(product -> ResponseEntity.ok().body(productMapper.productToItemDTO(product)))
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ResourceNotFoundException("Product", id));
     }
 
     @GetMapping()
@@ -108,7 +114,14 @@ public class ProductController {
             productRepository.deleteById(id);
             return ResponseEntity.noContent().build();
         } else {
-            return ResponseEntity.notFound().build();
+            throw new ResourceNotFoundException("Product", id);
+        }
+    }
+
+    /** Without this check an unknown categoryId fails later as a database constraint error (500). */
+    private void ensureCategoryExists(int categoryId) {
+        if (!categoryRepository.existsById(categoryId)) {
+            throw new ResourceNotFoundException("Category", categoryId);
         }
     }
 }

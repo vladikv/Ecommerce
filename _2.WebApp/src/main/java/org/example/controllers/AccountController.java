@@ -1,5 +1,6 @@
 package org.example.controllers;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.dto.account.AuthResponseDto;
 import org.example.dto.account.LoginDto;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/** Errors (400 validation, 401 bad credentials, 409 email taken) are handled by GlobalExceptionHandler. */
 @RestController
 @RequestMapping("api/account")
 @RequiredArgsConstructor
@@ -19,22 +21,13 @@ public class AccountController {
     private final AccountService service;
 
     @PostMapping("login")
-    public ResponseEntity<AuthResponseDto> login(@RequestBody LoginDto dto) {
-        try {
-            var auth = service.login(dto);
-            return ResponseEntity.ok(auth);
-        }
-        catch(Exception ex) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
+    public ResponseEntity<AuthResponseDto> login(@Valid @RequestBody LoginDto dto) {
+        return ResponseEntity.ok(service.login(dto));
     }
+
     @PostMapping("register")
-    public ResponseEntity<Void> register(@RequestBody RegisterDTO registrationRequest) {
-        try {
-            service.register(registrationRequest);
-            return ResponseEntity.status(HttpStatus.CREATED).build();
-        } catch (Exception ex) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
-        }
+    public ResponseEntity<Void> register(@Valid @RequestBody RegisterDTO registrationRequest) {
+        service.register(registrationRequest);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 }
