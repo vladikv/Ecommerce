@@ -9,9 +9,9 @@ import io.jsonwebtoken.SignatureException;
 import io.jsonwebtoken.UnsupportedJwtException;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
-import lombok.RequiredArgsConstructor;
 import org.example.entities.UserEntity;
 import org.example.repositories.UserRoleRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.security.Key;
@@ -20,12 +20,22 @@ import java.util.Date;
 import static java.lang.String.format;
 
 @Service
-@RequiredArgsConstructor
 public class JwtService {
 
     private final UserRoleRepository userRoleRepository;
-    private final String jwtSecret = "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970";  // Key used to sign the token.
-    private final String jwtIssuer = "step.io";   // Identifies the token issuer.
+    private final String jwtSecret;  // Base64 key used to sign the token, read from the JWT_SECRET environment variable.
+    private final String jwtIssuer;  // Identifies the token issuer.
+
+    public JwtService(UserRoleRepository userRoleRepository,
+                      @Value("${jwt.secret}") String jwtSecret,
+                      @Value("${jwt.issuer}") String jwtIssuer) {
+        if (jwtSecret == null || jwtSecret.isBlank()) {
+            throw new IllegalStateException("JWT_SECRET environment variable is not set");
+        }
+        this.userRoleRepository = userRoleRepository;
+        this.jwtSecret = jwtSecret;
+        this.jwtIssuer = jwtIssuer;
+    }
 
     // Generates a JWT token for the specified user.
     public String generateAccessToken(UserEntity user) {
@@ -54,7 +64,7 @@ public class JwtService {
     // Extracts the user ID from the token.
     public String getUserId(String token) {
         Claims claims = Jwts.parser()
-                .setSigningKey(jwtSecret)    // Verifies that the token was issued by this server.
+                .setSigningKey(getSignInKey())    // Verifies that the token was issued by this server.
                 .parseClaimsJws(token)
                 .getBody();
 
@@ -64,7 +74,7 @@ public class JwtService {
     // Extracts the username from the token.
     public String getUsername(String token) {
         Claims claims = Jwts.parser()
-                .setSigningKey(jwtSecret)
+                .setSigningKey(getSignInKey())
                 .parseClaimsJws(token)
                 .getBody();
 
@@ -74,7 +84,7 @@ public class JwtService {
     // Returns the token expiration date.
     public Date getExpirationDate(String token) {
         Claims claims = Jwts.parser()
-                .setSigningKey(jwtSecret)
+                .setSigningKey(getSignInKey())
                 .parseClaimsJws(token)
                 .getBody();
 
@@ -84,7 +94,7 @@ public class JwtService {
     // Checks whether the token is valid and was issued by this server.
     public boolean validate(String token) {
         try {
-            Jwts.parser().setSigningKey(jwtSecret).parseClaimsJws(token);
+            Jwts.parser().setSigningKey(getSignInKey()).parseClaimsJws(token);
             return true;
         } catch (SignatureException ex) {
             System.out.println("Invalid JWT signature - "+ ex.getMessage());
