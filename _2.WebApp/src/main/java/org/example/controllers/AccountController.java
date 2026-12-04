@@ -26,8 +26,7 @@ public class AccountController {
     }
 
     @PostMapping("register")
-    public ResponseEntity<Void> register(@Valid @RequestBody RegisterDTO registrationRequest) {
-        service.register(registrationRequest);
-        return ResponseEntity.status(HttpStatus.CREATED).build();
+    public ResponseEntity<AuthResponseDto> register(@Valid @RequestBody RegisterDTO registrationRequest) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.register(registrationRequest));
     }
 }

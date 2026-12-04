@@ -9,6 +9,12 @@ export interface IUser {
     roles: string[];
 }
 
+/** Claims inside the JWT the backend issues (JwtService). */
+export interface ITokenClaims extends IUser {
+    /** Expiration, seconds since the epoch. */
+    exp?: number;
+}
+
 export interface IAuthUser {
     isAuth: boolean;
     user?: IUser;

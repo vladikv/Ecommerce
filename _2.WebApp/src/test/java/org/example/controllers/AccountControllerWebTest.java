@@ -47,9 +47,12 @@ class AccountControllerWebTest {
     }
 
     @Test
-    void register_valid_returns201() throws Exception {
+    void register_valid_returns201WithToken() throws Exception {
+        when(accountService.register(any())).thenReturn(AuthResponseDto.builder().token("jwt-token").build());
+
         mvc.perform(post("/api/account/register").contentType(MediaType.APPLICATION_JSON).content(VALID_REGISTER))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.token").value("jwt-token"));
         verify(accountService).register(any());
     }
 

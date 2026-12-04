@@ -1,11 +1,11 @@
 import {useFormik} from "formik";
-import {useDispatch} from "react-redux";
-import {useNavigate} from "react-router-dom";
+import {Link, Navigate, useNavigate, useSearchParams} from "react-router-dom";
 import {useState} from "react";
 import * as Yup from "yup";
-import jwtDecode from "jwt-decode";
-import {AuthUserActionType, ILogin, ILoginResult, IUser, LoginSuccessAction} from "../../../entities/Auth.ts";
+import {ILogin, ILoginResult} from "../../../entities/Auth.ts";
 import http_common from "../../../http_common.ts";
+import {safeRedirect, startSession} from "../../../auth/session.ts";
+import {useAuth} from "../../../auth/useAuth.ts";
 import {getErrorMessage} from "../../../utils/errors.ts";
 import Card from "../../ui/Card.tsx";
 import TextField from "../../ui/TextField.tsx";
@@ -18,23 +18,17 @@ const loginSchema = Yup.object({
 });
 
 function LoginPage() {
-    const dispatch = useDispatch();
     const navigate = useNavigate();
+    const [params] = useSearchParams();
+    const redirect = safeRedirect(params.get("redirect"));
+    const {isAuth} = useAuth();
     const [message, setMessage] = useState("");
 
     const handleLogin = async (values: ILogin) => {
         try {
             const {data} = await http_common.post<ILoginResult>("/api/account/login", values);
-            const token = data.token;
-            http_common.defaults.headers.common["Authorization"] = `Bearer ${token}`;
-            localStorage.token = token;
-            const user = jwtDecode(token) as IUser;
-            const action: LoginSuccessAction = {
-                type: AuthUserActionType.LOGIN_USER,
-                payload: {sub: user.sub, email: user.email, roles: user.roles},
-            };
-            dispatch(action);
-            navigate("/");
+            startSession(data.token);
+            navigate(redirect, {replace: true});
         } catch (err) {
             setMessage(getErrorMessage(err, "Invalid email or password"));
         }
@@ -45,6 +39,10 @@ function LoginPage() {
         validationSchema: loginSchema,
         onSubmit: handleLogin,
     });
+
+    if (isAuth && !isSubmitting) {
+        return <Navigate to={redirect} replace/>;
+    }
 
     return (
         <div className="flex justify-center py-8">
@@ -66,6 +64,11 @@ function LoginPage() {
                                {...getFieldProps("password")} error={touched.password && errors.password}/>
                     <Button type="submit" className="w-full" loading={isSubmitting}>Log in</Button>
                 </form>
+                <p className="mt-6 text-center text-sm text-slate-500">
+                    No account yet?{" "}
+                    <Link to={`/register${params.get("redirect") ? `?redirect=${encodeURIComponent(redirect)}` : ""}`}
+                          className="font-medium text-indigo-600 hover:underline">Sign up</Link>
+                </p>
             </Card>
         </div>
     );

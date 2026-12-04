@@ -13,6 +13,7 @@ A full-stack e-commerce admin platform built from scratch as a learning project.
 ## ✨ Key Features
 
 - 🔐 **JWT authentication** with role-based access control (USER / ADMIN) using Spring Security
+- 🚪 **Sign up, log in, log out** on the frontend; `/admin/*` pages are guarded by role, expired sessions log out automatically
 - 📦 **Full REST API** with CRUD operations for products, categories, users, and images — documented via Swagger UI
 - 🖼️ **Automatic image resizing** on upload — generates 5 optimized sizes (150px → 1200px) using Thumbnailator
 - 🗃️ **Redux** for global state management with persistent JWT token handling via localStorage
@@ -153,7 +154,7 @@ Ecommerce/
 
 | Method | Endpoint | Description | Auth |
 |--------|----------|-------------|------|
-| POST | `/api/account/register` | Register new user | No |
+| POST | `/api/account/register` | Register (role USER), returns JWT | No |
 | POST | `/api/account/login` | Login, returns JWT | No |
 | GET | `/api/categories` | Get all categories | No |
 | GET | `/api/categories/{id}` | Get category by id | No |

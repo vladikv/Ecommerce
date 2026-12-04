@@ -1,14 +1,15 @@
 import {useState} from "react";
-import {Link, NavLink} from "react-router-dom";
-import {useSelector} from "react-redux";
-import {RootState} from "../../../store";
+import {Link, NavLink, useNavigate} from "react-router-dom";
+import {useAuth} from "../../../auth/useAuth.ts";
+import {endSession} from "../../../auth/session.ts";
+import {useToast} from "../../ui/toast/useToast.ts";
 import {cn} from "../../../utils/cn.ts";
 import {buttonClasses} from "../../ui/buttonStyles.ts";
 
 const links = [
-    {to: "/", label: "Home", icon: "house", end: true},
-    {to: "/admin/category/list", label: "Categories", icon: "tags", end: false},
-    {to: "/admin/product/list", label: "Products", icon: "box-seam", end: false},
+    {to: "/", label: "Home", icon: "house", end: true, admin: false},
+    {to: "/admin/category/list", label: "Categories", icon: "tags", end: false, admin: true},
+    {to: "/admin/product/list", label: "Products", icon: "box-seam", end: false, admin: true},
 ];
 
 const navClass = ({isActive}: { isActive: boolean }) => cn(
@@ -17,9 +18,18 @@ const navClass = ({isActive}: { isActive: boolean }) => cn(
 );
 
 const DefaultHeader = () => {
-    const {isAuth, user} = useSelector((state: RootState) => state.auth);
+    const {isAuth, user, isAdmin} = useAuth();
+    const navigate = useNavigate();
+    const toast = useToast();
     const [menuOpen, setMenuOpen] = useState(false);
     const close = () => setMenuOpen(false);
+
+    const logout = () => {
+        close();
+        endSession();
+        toast.info("You have been logged out");
+        navigate("/login");
+    };
 
     return (
         <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur">
@@ -35,7 +45,7 @@ const DefaultHeader = () => {
                     "order-last w-full flex-col gap-1 md:order-none md:flex md:w-auto md:flex-row",
                     menuOpen ? "flex" : "hidden",
                 )}>
-                    {links.map(l => (
+                    {links.filter(l => !l.admin || isAdmin).map(l => (
                         <li key={l.to}>
                             <NavLink to={l.to} end={l.end} className={navClass} onClick={close}>
                                 <i className={`bi bi-${l.icon}`} aria-hidden="true"/>{l.label}
@@ -46,14 +56,23 @@ const DefaultHeader = () => {
 
                 <div className="ml-auto flex items-center gap-2">
                     {isAuth ? (
-                        <span className="hidden items-center gap-2 text-sm text-slate-600 sm:flex">
-                            <i className="bi bi-person-circle text-lg text-slate-400" aria-hidden="true"/>
-                            {user?.email}
-                        </span>
+                        <>
+                            <span className="hidden items-center gap-2 text-sm text-slate-600 sm:flex">
+                                <i className="bi bi-person-circle text-lg text-slate-400" aria-hidden="true"/>
+                                {user?.email}
+                                {isAdmin && <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-xs font-semibold text-indigo-700">admin</span>}
+                            </span>
+                            <button type="button" onClick={logout} className={buttonClasses("ghost", "sm")}>
+                                <i className="bi bi-box-arrow-right" aria-hidden="true"/> Log out
+                            </button>
+                        </>
                     ) : (
-                        <Link to="/login" className={buttonClasses("primary", "sm")} onClick={close}>
-                            <i className="bi bi-box-arrow-in-right" aria-hidden="true"/> Log in
-                        </Link>
+                        <>
+                            <Link to="/register" className={buttonClasses("ghost", "sm")} onClick={close}>Sign up</Link>
+                            <Link to="/login" className={buttonClasses("primary", "sm")} onClick={close}>
+                                <i className="bi bi-box-arrow-in-right" aria-hidden="true"/> Log in
+                            </Link>
+                        </>
                     )}
                     <button type="button" onClick={() => setMenuOpen(o => !o)}
                             className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 md:hidden"

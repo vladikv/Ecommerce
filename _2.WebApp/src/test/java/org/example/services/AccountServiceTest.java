@@ -1,12 +1,17 @@
 package org.example.services;
 
 import org.example.configuration.security.JwtService;
+import org.example.constants.Roles;
 import org.example.dto.account.LoginDto;
 import org.example.dto.account.RegisterDTO;
+import org.example.entities.RoleEntity;
 import org.example.entities.UserEntity;
+import org.example.entities.UserRoleEntity;
 import org.example.exception.EmailAlreadyExistsException;
 import org.example.mappers.AccountMapper;
+import org.example.repositories.RoleRepository;
 import org.example.repositories.UserRepository;
+import org.example.repositories.UserRoleRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -30,6 +35,8 @@ class AccountServiceTest {
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private JwtService jwtService;
     @Mock private AccountMapper accountMapper;
+    @Mock private RoleRepository roleRepository;
+    @Mock private UserRoleRepository userRoleRepository;
 
     @InjectMocks private AccountService accountService;
 
@@ -78,16 +85,37 @@ class AccountServiceTest {
     }
 
     @Test
-    void register_newUser_savesEncodedPassword() {
+    void register_newUser_savesEncodedPasswordAssignsUserRoleAndReturnsToken() {
+        var dto = RegisterDTO.builder().email("new@gmail.com").password("secret").build();
+        var newUser = UserEntity.builder().email("new@gmail.com").build();
+        var userRole = RoleEntity.builder().id(2).name(Roles.User).build();
+        when(userRepository.findByEmail("new@gmail.com")).thenReturn(Optional.empty());
+        when(roleRepository.findByName(Roles.User)).thenReturn(userRole);
+        when(accountMapper.itemDtoToUser(dto)).thenReturn(newUser);
+        when(passwordEncoder.encode("secret")).thenReturn("encoded");
+        when(jwtService.generateAccessToken(newUser)).thenReturn("jwt-token");
+
+        var result = accountService.register(dto);
+
+        var userCaptor = ArgumentCaptor.forClass(UserEntity.class);
+        verify(userRepository).save(userCaptor.capture());
+        assertThat(userCaptor.getValue().getPassword()).isEqualTo("encoded");
+
+        var roleCaptor = ArgumentCaptor.forClass(UserRoleEntity.class);
+        verify(userRoleRepository).save(roleCaptor.capture());
+        assertThat(roleCaptor.getValue().getUser()).isSameAs(newUser);
+        assertThat(roleCaptor.getValue().getRole().getName()).isEqualTo(Roles.User);
+
+        assertThat(result.getToken()).isEqualTo("jwt-token");
+    }
+
+    @Test
+    void register_whenUserRoleIsMissing_failsBeforeSaving() {
         var dto = RegisterDTO.builder().email("new@gmail.com").password("secret").build();
         when(userRepository.findByEmail("new@gmail.com")).thenReturn(Optional.empty());
-        when(accountMapper.itemDtoToUser(dto)).thenReturn(UserEntity.builder().email("new@gmail.com").build());
-        when(passwordEncoder.encode("secret")).thenReturn("encoded");
+        when(roleRepository.findByName(Roles.User)).thenReturn(null);
 
-        accountService.register(dto);
-
-        var captor = ArgumentCaptor.forClass(UserEntity.class);
-        verify(userRepository).save(captor.capture());
-        assertThat(captor.getValue().getPassword()).isEqualTo("encoded");
+        assertThatThrownBy(() -> accountService.register(dto)).isInstanceOf(IllegalStateException.class);
+        verify(userRepository, never()).save(any());
     }
 }
