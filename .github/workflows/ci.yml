@@ -44,3 +44,15 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  docker:
+    name: Docker images build
+    runs-on: ubuntu-latest
+    env:
+      # Dummy values: compose requires them, the images are only built, not run
+      DB_PASSWORD: ci
+      JWT_SECRET: Y2ktb25seS1kdW1teS1rZXktbm90LWEtcmVhbC1zZWNyZXQ=
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build all images
+        run: docker compose build

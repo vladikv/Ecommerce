@@ -1,0 +1,53 @@
+# Full stack in one command:  docker compose up --build
+# Needs a .env file next to this file (copy .env.example).
+name: ecommerce
+
+services:
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: spu123
+      MARIADB_USER: ${DB_USERNAME:-ecommerce}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # No host port: the database is reachable only from the backend container,
+    # so it does not clash with a local MariaDB on 3306.
+
+  backend:
+    build: ./_2.WebApp
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mariadb://db:3306/spu123?characterEncoding=UTF-8&useUnicode=true
+      DB_USERNAME: ${DB_USERNAME:-ecommerce}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+    ports:
+      - "8081:8081"
+    volumes:
+      - uploads:/app/uploading
+
+  frontend:
+    build:
+      context: ./my-app
+      args:
+        VITE_BASE_URL: http://localhost:8081
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  db-data:
+  uploads:
