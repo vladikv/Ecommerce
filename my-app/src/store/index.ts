@@ -12,3 +12,5 @@ export const store = configureStore({
     devTools: true,
     middleware: [thunk],
 });
+
+export type RootState = ReturnType<typeof store.getState>;

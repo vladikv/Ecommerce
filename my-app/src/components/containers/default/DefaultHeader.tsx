@@ -1,9 +1,9 @@
 import {Link} from "react-router-dom";
 import {useSelector} from "react-redux";
-import {IAuthUser} from "../../../entities/Auth.ts";
+import {RootState} from "../../../store";
 
 const DefaultHeader = () => {
-    const {isAuth, user} = useSelector((store: any)=> store.auth as IAuthUser);
+    const {isAuth, user} = useSelector((state: RootState) => state.auth);
     return (
         <header>
             <nav className="bg-white border-gray-200 dark:bg-gray-900">
