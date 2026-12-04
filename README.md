@@ -4,7 +4,7 @@
 
 ## 📋 Description
 
-Designed and built a production-ready full-stack e-commerce platform from scratch. The system features a RESTful API backend with JWT-based authentication, role-based access control, and automated image processing — paired with a modern React frontend for managing products and categories.
+A full-stack e-commerce admin platform built from scratch as a learning project. The system features a RESTful API backend with JWT-based authentication, role-based access control, and automated image processing — paired with a modern React frontend for managing products and categories.
 
 ---
 
@@ -15,7 +15,8 @@ Designed and built a production-ready full-stack e-commerce platform from scratc
 - 🖼️ **Automatic image resizing** on upload — generates 5 optimized sizes (150px → 1200px) using Thumbnailator
 - 🗃️ **Redux** for global state management with persistent JWT token handling via localStorage
 - 📝 **Reusable form components** with Formik + Yup validation — including drag-and-drop image upload
-- 🐳 **Dockerized** — containerized with Docker for consistent deployment across environments
+- 🐳 **Docker image** for the backend
+- ✅ **Unit tests** — JUnit 5 + Mockito on the backend, Vitest + Testing Library on the frontend
 
 ---
 
@@ -23,13 +24,28 @@ Designed and built a production-ready full-stack e-commerce platform from scratc
 
 ### Prerequisites
 - Java 21
-- MariaDB
+- MariaDB 10+
 - Node.js 18+
 - Maven
+
+### Configuration
+Secrets are not stored in the repository. The backend reads them from environment variables
+(see `_2.WebApp/.env.example`):
+
+| Variable | Required | Default |
+|----------|----------|---------|
+| `DB_PASSWORD` | yes | — |
+| `JWT_SECRET` | yes | — (Base64 key, at least 256 bits: `openssl rand -base64 32`) |
+| `DB_URL` | no | `jdbc:mariadb://localhost:3306/spu123?createDatabaseIfNotExist=true` |
+| `DB_USERNAME` | no | `root` |
+| `SERVER_PORT` | no | `8081` |
+
+The frontend reads `VITE_BASE_URL` from `my-app/.env` (copy `my-app/.env.example`).
 
 ### Backend
 ```bash
 cd _2.WebApp
+export DB_PASSWORD=... JWT_SECRET=...
 mvn clean package
 java -jar target/spu123.jar
 ```
@@ -37,20 +53,29 @@ java -jar target/spu123.jar
 ### Frontend
 ```bash
 cd my-app
+cp .env.example .env
 npm install
 npm run dev
 ```
 
-### Or with Docker
+### Backend in Docker
 ```bash
 cd _2.WebApp
-docker-compose up --build
+mvn clean package
+docker build -t ecommerce-backend .
+docker run -p 8081:8081 -e DB_URL=jdbc:mariadb://host.docker.internal:3306/spu123   -e DB_PASSWORD=... -e JWT_SECRET=... ecommerce-backend
+```
+
+### Tests
+```bash
+cd _2.WebApp && mvn test   # backend
+cd my-app && npm test      # frontend
 ```
 
 After startup:
 - Frontend: http://localhost:5173
-- Backend API: http://localhost:8080
-- Swagger UI: http://localhost:8080/swagger-ui/index.html
+- Backend API: http://localhost:8081
+- Swagger UI: http://localhost:8081/swagger-ui/index.html
 
 ---
 
@@ -84,16 +109,19 @@ After startup:
 ## Project Structure
 
 ```
-Java_Spring/
+ecommerce-spring-react/
 ├── _2.WebApp/          # Spring Boot backend
 │   ├── src/main/java/org/example/
+│   │   ├── configuration/  # CORS, static files, JWT & Spring Security
 │   │   ├── controllers/    # REST controllers
+│   │   ├── dto/            # Request/response DTOs
 │   │   ├── entities/       # JPA entities
-│   │   ├── services/       # Business logic
+│   │   ├── mappers/        # MapStruct mappers
 │   │   ├── repositories/   # JPA repositories
-│   │   └── security/       # JWT & Spring Security
-│   ├── Dockerfile
-│   └── docker-compose.yml
+│   │   ├── services/       # Business logic
+│   │   └── storage/        # Image upload & resizing
+│   ├── src/test/java/      # JUnit + Mockito tests
+│   └── Dockerfile
 │
 └── my-app/             # React frontend
     ├── src/
@@ -113,12 +141,14 @@ Java_Spring/
 | POST | `/api/account/register` | Register new user | No |
 | POST | `/api/account/login` | Login, returns JWT | No |
 | GET | `/api/categories` | Get all categories | No |
-| POST | `/api/categories` | Create category | Yes |
-| PUT | `/api/categories/{id}` | Update category | Yes |
-| DELETE | `/api/categories/{id}` | Delete category | Yes |
-| GET | `/api/products` | Get all products | No |
-| POST | `/api/products` | Create product | Yes |
-| PUT | `/api/products/{id}` | Update product | Yes |
-| DELETE | `/api/products/{id}` | Delete product | Yes |
+| GET | `/api/categories/{id}` | Get category by id | No |
+| POST | `/api/categories` | Create category | No* |
+| PUT | `/api/categories/{id}` | Update category | No* |
+| DELETE | `/api/categories/{id}` | Delete category | No* |
+| GET | `/api/products` | Get all products | Admin |
+| POST | `/api/products` | Create product | Admin |
+| PUT | `/api/products/{id}` | Update product | Admin |
+| DELETE | `/api/products/{id}` | Delete product | Admin |
 
-> Endpoints marked Yes require `Authorization: Bearer <token>` header
+> Endpoints marked Admin require an `Authorization: Bearer <token>` header with the ADMIN role.
+> \* Category endpoints are currently open (`permitAll`) to simplify local development.
