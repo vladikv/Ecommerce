@@ -1,5 +1,5 @@
 
-FROM eclipse-temurin:26-jdk-alpine
+FROM eclipse-temurin:21-jre-alpine
 
 # Working directory in the container
 WORKDIR /app
@@ -8,7 +8,7 @@ WORKDIR /app
 COPY target/spu123.jar app.jar
 
 # Spring Boot port
-EXPOSE 8080
+EXPOSE 8081
 
 # Start the application
 CMD ["java", "-jar", "app.jar"]
