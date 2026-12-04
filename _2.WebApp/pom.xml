@@ -13,7 +13,7 @@
     <groupId>org.example</groupId>
     <artifactId>ecommerce-backend</artifactId>
     <version>1.0-SNAPSHOT</version>
-    <name>ecommerce-spring-react backend</name>
+    <name>Ecommerce backend</name>
 
     <properties>
         <maven.compiler.source>21</maven.compiler.source>
