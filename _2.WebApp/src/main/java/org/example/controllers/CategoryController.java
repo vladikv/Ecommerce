@@ -59,16 +59,17 @@ public class CategoryController {
         if (!catOptional.isPresent()) {
             return ResponseEntity.notFound().build();
         }
-        var category = catOptional.get();
-        if (category.getImage() != null && !category.getImage().isEmpty()) {
-            storageService.removeFile(category.getImage());
+        var existing = catOptional.get();
+        var fileName = existing.getImage();
+        // Replace the image only when a new one is uploaded; otherwise keep the current one.
+        if (dto.getImage() != null && !dto.getImage().isEmpty()) {
+            if (fileName != null && !fileName.isEmpty()) {
+                storageService.removeFile(fileName);
+            }
+            fileName = storageService.saveByFormat(dto.getImage(), FileSaveFormat.WEBP);
         }
-//        var fileName = storageService.saveMultipartFile(dto.getImage());
-        var fileName = storageService.saveByFormat(dto.getImage(), FileSaveFormat.WEBP);
-        category=categoryMapper.updateCategoryToCategory(dto);
-        category.setId(catOptional.get().getId());
-        //category.setName(dto.getName());
-        //category.setDescription(dto.getDescription());
+        var category = categoryMapper.updateCategoryToCategory(dto);
+        category.setId(existing.getId());
         category.setImage(fileName);
         categoryRepository.save(category);
         var result = categoryMapper.categoryToCategoryItemDTO(category);

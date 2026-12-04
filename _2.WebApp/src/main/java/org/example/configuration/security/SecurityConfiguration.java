@@ -30,6 +30,7 @@ public class SecurityConfiguration {
                                 .requestMatchers("/").permitAll()
                                 .requestMatchers("/api/account/**").permitAll()
                                 .requestMatchers("/uploading/**").permitAll()
+                                .requestMatchers("/images/**").permitAll()
                                 .requestMatchers("/files/**").permitAll()
                                 .requestMatchers("/static/**").permitAll()
                                 .requestMatchers("/swagger-resources/**").permitAll()
