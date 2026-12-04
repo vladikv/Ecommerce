@@ -1,0 +1,84 @@
+package org.example.services;
+
+import org.example.configuration.security.JwtService;
+import org.example.dto.account.LoginDto;
+import org.example.dto.account.RegisterDTO;
+import org.example.entities.UserEntity;
+import org.example.mappers.AccountMapper;
+import org.example.repositories.UserRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class AccountServiceTest {
+
+    @Mock private UserRepository userRepository;
+    @Mock private PasswordEncoder passwordEncoder;
+    @Mock private JwtService jwtService;
+    @Mock private AccountMapper accountMapper;
+
+    @InjectMocks private AccountService accountService;
+
+    private UserEntity user() {
+        return UserEntity.builder().id(1).email("admin@gmail.com").password("hashed").build();
+    }
+
+    @Test
+    void login_withValidCredentials_returnsToken() {
+        var user = user();
+        when(userRepository.findByEmail("admin@gmail.com")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("secret", "hashed")).thenReturn(true);
+        when(jwtService.generateAccessToken(user)).thenReturn("jwt-token");
+
+        var result = accountService.login(new LoginDto("admin@gmail.com", "secret"));
+
+        assertThat(result.getToken()).isEqualTo("jwt-token");
+    }
+
+    @Test
+    void login_withWrongPassword_throwsAndDoesNotIssueToken() {
+        when(userRepository.findByEmail("admin@gmail.com")).thenReturn(Optional.of(user()));
+        when(passwordEncoder.matches("wrong", "hashed")).thenReturn(false);
+
+        assertThatThrownBy(() -> accountService.login(new LoginDto("admin@gmail.com", "wrong")))
+                .isInstanceOf(UsernameNotFoundException.class);
+        verify(jwtService, never()).generateAccessToken(any());
+    }
+
+    @Test
+    void register_withExistingEmail_throwsAndDoesNotSave() {
+        when(userRepository.findByEmail("admin@gmail.com")).thenReturn(Optional.of(user()));
+        var dto = RegisterDTO.builder().email("admin@gmail.com").password("secret").build();
+
+        assertThatThrownBy(() -> accountService.register(dto))
+                .isInstanceOf(UsernameNotFoundException.class);
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void register_newUser_savesEncodedPassword() {
+        var dto = RegisterDTO.builder().email("new@gmail.com").password("secret").build();
+        when(userRepository.findByEmail("new@gmail.com")).thenReturn(Optional.empty());
+        when(accountMapper.itemDtoToUser(dto)).thenReturn(UserEntity.builder().email("new@gmail.com").build());
+        when(passwordEncoder.encode("secret")).thenReturn("encoded");
+
+        accountService.register(dto);
+
+        var captor = ArgumentCaptor.forClass(UserEntity.class);
+        verify(userRepository).save(captor.capture());
+        assertThat(captor.getValue().getPassword()).isEqualTo("encoded");
+    }
+}
