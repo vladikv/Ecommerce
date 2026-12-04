@@ -17,20 +17,34 @@ A full-stack e-commerce admin platform built from scratch as a learning project.
 - 🖼️ **Automatic image resizing** on upload — generates 5 optimized sizes (150px → 1200px) using Thumbnailator
 - 🗃️ **Redux** for global state management with persistent JWT token handling via localStorage
 - 📝 **Reusable form components** with Formik + Yup validation — including drag-and-drop image upload
-- 🐳 **Docker image** for the backend
+- 🐳 **Docker Compose** — database, backend and frontend start with one command
 - ✅ **Unit tests** — JUnit 5 + Mockito on the backend, Vitest + Testing Library on the frontend
 
 ---
 
 ## 🚀 Getting Started
 
-### Prerequisites
+### Quick start with Docker (recommended)
+Only Docker is needed: no local Java, Node.js or MariaDB.
+```bash
+cp .env.example .env      # then set DB_PASSWORD and JWT_SECRET (openssl rand -base64 32)
+docker compose up --build
+```
+- Frontend: http://localhost:3000
+- Backend API: http://localhost:8081 · Swagger UI: http://localhost:8081/swagger-ui/index.html
+- Seeded admin: `admin@gmail.com` / `123456`
+
+The database and uploaded images are kept in Docker volumes; `docker compose down -v` wipes them.
+
+### Local setup without Docker
+
+#### Prerequisites
 - Java 21
 - MariaDB 10+
 - Node.js 18+
 - Maven
 
-### Configuration
+#### Configuration
 Secrets are not stored in the repository. The backend reads them from environment variables
 (see `_2.WebApp/.env.example`):
 
@@ -44,7 +58,7 @@ Secrets are not stored in the repository. The backend reads them from environmen
 
 The frontend reads `VITE_BASE_URL` from `my-app/.env` (copy `my-app/.env.example`).
 
-### Backend
+#### Backend
 ```bash
 cd _2.WebApp
 export DB_PASSWORD=... JWT_SECRET=...
@@ -52,20 +66,12 @@ mvn clean package
 java -jar target/spu123.jar
 ```
 
-### Frontend
+#### Frontend
 ```bash
 cd my-app
 cp .env.example .env
 npm install
 npm run dev
-```
-
-### Backend in Docker
-```bash
-cd _2.WebApp
-mvn clean package
-docker build -t ecommerce-backend .
-docker run -p 8081:8081 -e DB_URL=jdbc:mariadb://host.docker.internal:3306/spu123   -e DB_PASSWORD=... -e JWT_SECRET=... ecommerce-backend
 ```
 
 ### Tests
@@ -74,7 +80,7 @@ cd _2.WebApp && mvn test   # backend
 cd my-app && npm test      # frontend
 ```
 
-After startup:
+After a local startup:
 - Frontend: http://localhost:5173
 - Backend API: http://localhost:8081
 - Swagger UI: http://localhost:8081/swagger-ui/index.html
@@ -112,6 +118,8 @@ After startup:
 
 ```
 Ecommerce/
+├── .github/workflows/  # CI: tests, lint, build
+├── docker-compose.yml  # MariaDB + backend + frontend
 ├── _2.WebApp/          # Spring Boot backend
 │   ├── src/main/java/org/example/
 │   │   ├── configuration/  # CORS, static files, JWT & Spring Security
@@ -123,7 +131,7 @@ Ecommerce/
 │   │   ├── services/       # Business logic
 │   │   └── storage/        # Image upload & resizing
 │   ├── src/test/java/      # JUnit + Mockito tests
-│   └── Dockerfile
+│   └── Dockerfile          # multi-stage: Maven build → JRE
 │
 └── my-app/             # React frontend
     ├── src/
@@ -131,6 +139,7 @@ Ecommerce/
     │   ├── store/      # Redux store
     │   ├── entities/   # TypeScript types
     │   └── env/        # Environment variables
+    ├── Dockerfile      # Vite build → nginx
     └── package.json
 ```
 

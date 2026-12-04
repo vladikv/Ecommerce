@@ -1,14 +1,16 @@
+# ---- build stage: compile the jar inside Docker, no local Maven needed ----
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /build
+# Download dependencies first so they are cached between code changes
+COPY pom.xml .
+RUN mvn -B -q dependency:go-offline
+COPY src ./src
+RUN mvn -B -q -DskipTests package
 
-FROM eclipse-temurin:21-jre-alpine
-
-# Working directory in the container
+# ---- runtime stage ----
+# Debian-based JRE (not Alpine): the WebP image library ships glibc native code
+FROM eclipse-temurin:21-jre
 WORKDIR /app
-
-# Copy the built JAR
-COPY target/spu123.jar app.jar
-
-# Spring Boot port
+COPY --from=build /build/target/spu123.jar app.jar
 EXPOSE 8081
-
-# Start the application
 CMD ["java", "-jar", "app.jar"]

@@ -9,6 +9,7 @@ public class AdditionalResourceWebConfig implements WebMvcConfigurer {
     @Override
     public void addResourceHandlers(final ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/images/**")
-                .addResourceLocations("file:uploading\\");
+                // Forward slash works on both Windows and Linux (Docker); a backslash only works on Windows
+                .addResourceLocations("file:uploading/");
     }
 }
