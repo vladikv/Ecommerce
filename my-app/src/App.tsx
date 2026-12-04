@@ -5,29 +5,38 @@ import CategoryCreatePage from "./components/admin/category/create/CategoryCreat
 import CategoryEditPage from "./components/admin/category/edit/CategoryEditPage.tsx";
 import ProductListPage from "./components/admin/product/list/ProductListPage.tsx";
 import LoginPage from "./components/auth/login/LoginPage.tsx";
+import RegisterPage from "./components/auth/register/RegisterPage.tsx";
 import HomePage from "./components/home/HomePage.tsx";
-function App() {
+import NotFoundPage from "./components/common/NotFoundPage.tsx";
+import RequireAdmin from "./auth/RequireAdmin.tsx";
+import AuthInterceptor from "./auth/AuthInterceptor.tsx";
 
-  return (
-    <>
-        <Routes>
-            <Route path={"/"} element={<DefaultLayout/>}>
-                <Route index element={<HomePage/>}/>
-                <Route path={"login"} element={<LoginPage/>}/>
-            </Route>
-            <Route path={"/admin"} element={<DefaultLayout/>}>
-                <Route path={"category"}>
-                    <Route path={"list"} element={<CategoryListPage/>}/>
-                    <Route path={"create"} element={<CategoryCreatePage/>}/>
-                    <Route path={"edit/:id"} element={<CategoryEditPage/>}/>
+function App() {
+    return (
+        <>
+            <AuthInterceptor/>
+            <Routes>
+                <Route path="/" element={<DefaultLayout/>}>
+                    <Route index element={<HomePage/>}/>
+                    <Route path="login" element={<LoginPage/>}/>
+                    <Route path="register" element={<RegisterPage/>}/>
+
+                    <Route path="admin" element={<RequireAdmin/>}>
+                        <Route path="category">
+                            <Route path="list" element={<CategoryListPage/>}/>
+                            <Route path="create" element={<CategoryCreatePage/>}/>
+                            <Route path="edit/:id" element={<CategoryEditPage/>}/>
+                        </Route>
+                        <Route path="product">
+                            <Route path="list" element={<ProductListPage/>}/>
+                        </Route>
+                    </Route>
+
+                    <Route path="*" element={<NotFoundPage/>}/>
                 </Route>
-                <Route path={"product"}>
-                    <Route path={"list"} element={<ProductListPage/>}/>
-                </Route>
-            </Route>
-        </Routes>
-    </>
-  )
+            </Routes>
+        </>
+    )
 }
 
 export default App
