@@ -4,6 +4,8 @@ import CategoryListPage from "./components/admin/category/list/CategoryListPage.
 import CategoryCreatePage from "./components/admin/category/create/CategoryCreatePage.tsx";
 import CategoryEditPage from "./components/admin/category/edit/CategoryEditPage.tsx";
 import ProductListPage from "./components/admin/product/list/ProductListPage.tsx";
+import ProductCreatePage from "./components/admin/product/create/ProductCreatePage.tsx";
+import ProductEditPage from "./components/admin/product/edit/ProductEditPage.tsx";
 import LoginPage from "./components/auth/login/LoginPage.tsx";
 import RegisterPage from "./components/auth/register/RegisterPage.tsx";
 import HomePage from "./components/home/HomePage.tsx";
@@ -29,6 +31,8 @@ function App() {
                         </Route>
                         <Route path="product">
                             <Route path="list" element={<ProductListPage/>}/>
+                            <Route path="create" element={<ProductCreatePage/>}/>
+                            <Route path="edit/:id" element={<ProductEditPage/>}/>
                         </Route>
                     </Route>
 

@@ -3,9 +3,11 @@ package org.example.controllers;
 import org.example.dto.category.CategoryItemDTO;
 import org.example.dto.category.CategoryUpdateDTO;
 import org.example.entities.CategoryEntity;
+import org.example.exception.ConflictException;
 import org.example.exception.ResourceNotFoundException;
 import org.example.mappers.CategoryMapper;
 import org.example.repositories.CategoryRepository;
+import org.example.repositories.ProductRepository;
 import org.example.storage.StorageService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,6 +31,7 @@ class CategoryControllerTest {
     @Mock private CategoryRepository categoryRepository;
     @Mock private CategoryMapper categoryMapper;
     @Mock private StorageService storageService;
+    @Mock private ProductRepository productRepository;
 
     @InjectMocks private CategoryController controller;
 
@@ -91,5 +94,17 @@ class CategoryControllerTest {
         verify(categoryRepository).save(captor.capture());
         assertThat(captor.getValue().getId()).isEqualTo(1);
         assertThat(captor.getValue().getImage()).isEqualTo("a.webp");
+    }
+
+    @Test
+    void delete_categoryWithProducts_throwsConflictAndKeepsIt() {
+        when(categoryRepository.findById(3)).thenReturn(Optional.of(category(3, "c.webp")));
+        when(productRepository.existsByCategoryId(3)).thenReturn(true);
+
+        assertThatThrownBy(() -> controller.deleteCategory(3))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("has products");
+        verify(categoryRepository, never()).delete(any());
+        verify(storageService, never()).removeFile(any());
     }
 }

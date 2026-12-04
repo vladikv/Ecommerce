@@ -12,4 +12,5 @@ public class ProductItemDTO {
     private String description;
     private List<ProductImageItemDTO> images;
     private int categoryId;
+    private String categoryName;
 }

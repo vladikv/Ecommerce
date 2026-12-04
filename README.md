@@ -160,10 +160,11 @@ Ecommerce/
 | GET | `/api/categories/{id}` | Get category by id | No |
 | POST | `/api/categories` | Create category | No* |
 | PUT | `/api/categories/{id}` | Update category | No* |
-| DELETE | `/api/categories/{id}` | Delete category | No* |
+| DELETE | `/api/categories/{id}` | Delete category (409 if it still has products) | No* |
 | GET | `/api/products` | Get all products | Admin |
-| POST | `/api/products` | Create product | Admin |
-| PUT | `/api/products/{id}` | Update product | Admin |
+| GET | `/api/products/{id}` | Get product by id | Admin |
+| POST | `/api/products` | Create product (multipart: `name`, `description`, `categoryId`, `images`...) | Admin |
+| PUT | `/api/products/{id}` | Update product; keeps current images except `removeImageIds`, adds new `images` | Admin |
 | DELETE | `/api/products/{id}` | Delete product | Admin |
 
 ### Errors
@@ -172,7 +173,7 @@ All errors share one JSON format (`GlobalExceptionHandler`):
 { "status": 400, "error": "Bad Request", "message": "Validation failed",
   "errors": { "email": "Email is not valid", "password": "Password must be 6-100 characters" } }
 ```
-`400` validation · `401` bad credentials · `404` not found · `409` email already registered · `413` file too large
+`400` validation · `401` bad credentials · `404` not found · `409` email already registered / category has products · `413` file too large
 
 > Endpoints marked Admin require an `Authorization: Bearer <token>` header with the ADMIN role.
 > \* Category endpoints are currently open (`permitAll`) to simplify local development.

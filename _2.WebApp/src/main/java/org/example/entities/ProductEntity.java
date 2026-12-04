@@ -30,5 +30,6 @@ public class ProductEntity {
     private CategoryEntity category;
 
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL)
+    @OrderBy("id")
     private List<ProductImageEntity> images;
 }
