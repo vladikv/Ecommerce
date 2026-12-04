@@ -32,7 +32,7 @@ docker compose up --build
 ```
 - Frontend: http://localhost:3000
 - Backend API: http://localhost:8081 · Swagger UI: http://localhost:8081/swagger-ui/index.html
-- Seeded admin: `admin@gmail.com` / `123456`
+- Admin account: created on first start from `ADMIN_EMAIL` / `ADMIN_PASSWORD`; if the password is empty, a generated one is printed once in the backend log (`docker compose logs backend`)
 
 The database and uploaded images are kept in Docker volumes; `docker compose down -v` wipes them.
 
@@ -55,6 +55,8 @@ Secrets are not stored in the repository. The backend reads them from environmen
 | `DB_URL` | no | `jdbc:mariadb://localhost:3306/spu123?createDatabaseIfNotExist=true` |
 | `DB_USERNAME` | no | `root` |
 | `SERVER_PORT` | no | `8081` |
+| `ADMIN_EMAIL` | no | `admin@gmail.com` (first admin, created on an empty database) |
+| `ADMIN_PASSWORD` | no | generated and printed in the log once |
 
 The frontend reads `VITE_BASE_URL` from `my-app/.env` (copy `my-app/.env.example`).
 
@@ -160,6 +162,14 @@ Ecommerce/
 | POST | `/api/products` | Create product | Admin |
 | PUT | `/api/products/{id}` | Update product | Admin |
 | DELETE | `/api/products/{id}` | Delete product | Admin |
+
+### Errors
+All errors share one JSON format (`GlobalExceptionHandler`):
+```json
+{ "status": 400, "error": "Bad Request", "message": "Validation failed",
+  "errors": { "email": "Email is not valid", "password": "Password must be 6-100 characters" } }
+```
+`400` validation · `401` bad credentials · `404` not found · `409` email already registered · `413` file too large
 
 > Endpoints marked Admin require an `Authorization: Bearer <token>` header with the ADMIN role.
 > \* Category endpoints are currently open (`permitAll`) to simplify local development.
