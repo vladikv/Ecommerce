@@ -16,7 +16,7 @@ A full-stack e-commerce admin platform built from scratch as a learning project.
 - 📦 **Full REST API** with CRUD operations for products, categories, users, and images — documented via Swagger UI
 - 🖼️ **Automatic image resizing** on upload — generates 5 optimized sizes (150px → 1200px) using Thumbnailator
 - 🗃️ **Redux** for global state management with persistent JWT token handling via localStorage
-- 📝 **Reusable form components** with Formik + Yup validation — including drag-and-drop image upload
+- 📝 **Own UI kit** on Tailwind (buttons, fields, drag-and-drop image upload, confirm dialog, toasts) with Formik + Yup validation
 - 🐳 **Docker Compose** — database, backend and frontend start with one command
 - ✅ **Unit tests** — JUnit 5 + Mockito on the backend, Vitest + Testing Library on the frontend
 
@@ -137,7 +137,9 @@ Ecommerce/
 │
 └── my-app/             # React frontend
     ├── src/
-    │   ├── components/ # UI components
+    │   ├── components/ # Pages (admin, auth, home) and layout
+    │   │   └── ui/     # Shared UI kit: Button, TextField, ImageDropzone, ConfirmDialog, Toast, ...
+    │   ├── utils/      # Image URLs, API error parsing
     │   ├── store/      # Redux store
     │   ├── entities/   # TypeScript types
     │   └── env/        # Environment variables

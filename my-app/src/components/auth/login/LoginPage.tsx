@@ -1,105 +1,73 @@
-import {Form, Formik} from "formik";
-import InputGroup from "../../common/InputGroup.tsx";
+import {useFormik} from "formik";
 import {useDispatch} from "react-redux";
 import {useNavigate} from "react-router-dom";
-import {AuthUserActionType, ILogin, ILoginResult, IUser, LoginSuccessAction,} from "../../../entities/Auth.ts";
-import http_common from "../../../http_common.ts";
-import jwtDecode from "jwt-decode";
 import {useState} from "react";
 import * as Yup from "yup";
+import jwtDecode from "jwt-decode";
+import {AuthUserActionType, ILogin, ILoginResult, IUser, LoginSuccessAction} from "../../../entities/Auth.ts";
+import http_common from "../../../http_common.ts";
+import {getErrorMessage} from "../../../utils/errors.ts";
+import Card from "../../ui/Card.tsx";
+import TextField from "../../ui/TextField.tsx";
+import Button from "../../ui/Button.tsx";
+import Alert from "../../ui/Alert.tsx";
+
+const loginSchema = Yup.object({
+    email: Yup.string().required("Email is required").email("Invalid email"),
+    password: Yup.string().required("Password is required"),
+});
 
 function LoginPage() {
     const dispatch = useDispatch();
     const navigate = useNavigate();
+    const [message, setMessage] = useState("");
 
-    const initialValues: ILogin = {
-        email: "",
-        password: "",
-    };
-
-    const loginSchema = Yup.object().shape({
-        email: Yup.string().required("Email is required").email("Invalid email"),
-        password: Yup.string().required("Password is required"),
-    });
-
-    const [message, setMessage] = useState<string>("");
-
-    const handleSubmit = async (values: ILogin) => {
+    const handleLogin = async (values: ILogin) => {
         try {
-            const result = await http_common.post<ILoginResult>(
-                "/api/account/login",
-                values,
-            );
-            const { data } = result;
+            const {data} = await http_common.post<ILoginResult>("/api/account/login", values);
             const token = data.token;
-            http_common.defaults.headers.common["Authorization"]=`Bearer ${token}`;
+            http_common.defaults.headers.common["Authorization"] = `Bearer ${token}`;
             localStorage.token = token;
             const user = jwtDecode(token) as IUser;
-            const action : LoginSuccessAction = {
+            const action: LoginSuccessAction = {
                 type: AuthUserActionType.LOGIN_USER,
-                payload: {
-                    sub: user.sub,
-                    email: user.email,
-                    roles: user.roles,
-                }
-            }
+                payload: {sub: user.sub, email: user.email, roles: user.roles},
+            };
             dispatch(action);
-            setMessage("");
             navigate("/");
-        } catch {
-            setMessage("Invalid email or password");
+        } catch (err) {
+            setMessage(getErrorMessage(err, "Invalid email or password"));
         }
     };
 
+    const {errors, touched, isSubmitting, getFieldProps, handleSubmit} = useFormik<ILogin>({
+        initialValues: {email: "", password: ""},
+        validationSchema: loginSchema,
+        onSubmit: handleLogin,
+    });
+
     return (
-        <>
-            <div className="mx-auto text-center">
-                <h1 className="text-3xl  font-bold text-black sm:text-4xl">Login</h1>
-            </div>
-            <Formik
-                initialValues={initialValues}
-                onSubmit={handleSubmit}
-                validationSchema={loginSchema}
-            >
-                {({ handleChange, errors, touched, handleBlur }) => (
-                    <Form>
-                        <i
-                            className="bi bi-arrow-left-circle-fill back-button"
-                            onClick={() => navigate("..")}
-                        ></i>
-                        {message && (
-                            <div className="alert alert-danger" role="alert">
-                                {message}
-                            </div>
-                        )}
-                        <InputGroup
-                            label="Email"
-                            type="email"
-                            field="email"
-                            handleBlur={handleBlur}
-                            error={errors.email}
-                            touched={touched.email}
-                            handleChange={handleChange}
-                        ></InputGroup>
-                        <InputGroup
-                            label="Password"
-                            type="password"
-                            field="password"
-                            handleBlur={handleBlur}
-                            error={errors.password}
-                            touched={touched.password}
-                            handleChange={handleChange}
-                        ></InputGroup>
-                        <button
-                            type="submit"
-                            className="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 mr-2 mb-2 dark:bg-blue-600 dark:hover:bg-blue-700 focus:outline-none dark:focus:ring-blue-800"
-                        >
-                            Login
-                        </button>
-                    </Form>
-                )}
-            </Formik>
-        </>
+        <div className="flex justify-center py-8">
+            <Card className="w-full max-w-md p-8">
+                <div className="mb-6 text-center">
+                    <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-600 text-xl text-white">
+                        <i className="bi bi-bag" aria-hidden="true"/>
+                    </span>
+                    <h1 className="text-2xl font-bold text-slate-900">Welcome back</h1>
+                    <p className="mt-1 text-sm text-slate-500">Log in to manage the store</p>
+                </div>
+
+                {message && <Alert className="mb-5">{message}</Alert>}
+
+                <form onSubmit={handleSubmit} noValidate>
+                    <TextField label="Email" type="email" autoComplete="email" placeholder="you@example.com"
+                               {...getFieldProps("email")} error={touched.email && errors.email}/>
+                    <TextField label="Password" type="password" autoComplete="current-password"
+                               {...getFieldProps("password")} error={touched.password && errors.password}/>
+                    <Button type="submit" className="w-full" loading={isSubmitting}>Log in</Button>
+                </form>
+            </Card>
+        </div>
     );
 }
 
