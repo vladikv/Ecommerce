@@ -12,7 +12,7 @@ const CategoryCreatePage = () => {
         useState<ICategoryItem[]>([]);
 
     useEffect(() => {
-        http_common.get<ICategoryItem[]>("/").then((resp) => {
+        http_common.get<ICategoryItem[]>("/api/categories").then((resp) => {
             setCategories(resp.data);
         });
     }, []);
@@ -46,7 +46,7 @@ const CategoryCreatePage = () => {
     const onFormikSubmit = async (values: ICategoryCreate) => {
         try {
             await http_common.post(
-                "/api/category",
+                "/api/categories",
                 values,
                 {
                     headers: {
@@ -54,7 +54,7 @@ const CategoryCreatePage = () => {
                     }
                 }
             );
-            navigate("/");
+            navigate("/admin/category/list");
         } catch {
             console.log("Server error");
         }

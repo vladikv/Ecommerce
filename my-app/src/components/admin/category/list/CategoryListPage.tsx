@@ -10,7 +10,7 @@ const CategoryListPage = () => {
 
     const getData = () => {
         http_common
-            .get<ICategoryItem[]>("/")
+            .get<ICategoryItem[]>("/api/categories")
             .then(resp => {
                setList(resp.data);
             });
@@ -21,7 +21,7 @@ const CategoryListPage = () => {
 
     const handleDelete = async (id: number) => {
         try {
-            await http_common.delete(`/api/category/${id}`).then(() => {
+            await http_common.delete(`/api/categories/${id}`).then(() => {
                 getData();
             });
         } catch (error) {
@@ -39,10 +39,11 @@ const CategoryListPage = () => {
                 {item.description}
             </td>
             <td className="px-6 py-4">
-                <button
+                <Link
+                    to={`/admin/category/edit/${item.id}`}
                     className="mr-4 bg-transparent hover:bg-blue-500 text-blue-700 font-semibold hover:text-white py-2 px-4 border border-blue-500 hover:border-transparent rounded">
                     Edit
-                </button>
+                </Link>
 
                 <ModalDelete
                     id={item.id}
@@ -62,7 +63,7 @@ const CategoryListPage = () => {
                 </h1>
             </div>
 
-            <Link to={"/create"}
+            <Link to={"/admin/category/create"}
                 className="mb-6 text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 mr-2 mb-2 dark:bg-blue-600 dark:hover:bg-blue-700 focus:outline-none dark:focus:ring-blue-800"
             >
                 Create

@@ -3,6 +3,7 @@ import {Route, Routes} from "react-router-dom";
 import DefaultLayout from "./components/containers/default/DefaultLayout.tsx";
 import CategoryListPage from "./components/admin/category/list/CategoryListPage.tsx";
 import CategoryCreatePage from "./components/admin/category/create/CategoryCreatePage.tsx";
+import CategoryEditPage from "./components/admin/category/edit/CategoryEditPage.tsx";
 import LoginPage from "./components/auth/login/LoginPage.tsx";
 import HomePage from "./components/home/HomePage.tsx";
 function App() {
@@ -18,6 +19,7 @@ function App() {
                 <Route path={"category"}>
                     <Route path={"list"} element={<CategoryListPage/>}/>
                     <Route path={"create"} element={<CategoryCreatePage/>}/>
+                    <Route path={"edit/:id"} element={<CategoryEditPage/>}/>
                 </Route>
             </Route>
         </Routes>
