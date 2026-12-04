@@ -1,56 +1,65 @@
-import {Link} from "react-router-dom";
+import {useState} from "react";
+import {Link, NavLink} from "react-router-dom";
 import {useSelector} from "react-redux";
 import {RootState} from "../../../store";
+import {cn} from "../../../utils/cn.ts";
+import {buttonClasses} from "../../ui/buttonStyles.ts";
+
+const links = [
+    {to: "/", label: "Home", icon: "house", end: true},
+    {to: "/admin/category/list", label: "Categories", icon: "tags", end: false},
+    {to: "/admin/product/list", label: "Products", icon: "box-seam", end: false},
+];
+
+const navClass = ({isActive}: { isActive: boolean }) => cn(
+    "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+    isActive ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+);
 
 const DefaultHeader = () => {
     const {isAuth, user} = useSelector((state: RootState) => state.auth);
+    const [menuOpen, setMenuOpen] = useState(false);
+    const close = () => setMenuOpen(false);
+
     return (
-        <header>
-            <nav className="bg-white border-gray-200 dark:bg-gray-900">
-                <div className="max-w-screen-xl flex flex-wrap items-center justify-between mx-auto p-4">
-                    <a href="https://flowbite.com/" className="flex items-center">
-                        <img src="https://flowbite.com/docs/images/logo.svg" className="h-8 mr-3" alt="Flowbite Logo"/>
-                        <span
-                            className="self-center text-2xl font-semibold whitespace-nowrap dark:text-white">Flowbite</span>
-                    </a>
-                    <div className="flex items-center md:order-2">
-                        {!isAuth ? (
-                            <Link to={"login"}
-                                  className={"block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white"}>
-                                Login
-                            </Link>
-                        ) : (
-                            <>
-                                <Link to={"profile"}
-                                      className={"block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white"}>
-                                    {user?.email}
-                                </Link>
-                                <Link to={"logout"}
-                                      className={"block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white"}>
-                                    Logout
-                                </Link>
-                            </>
+        <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur">
+            <nav className="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-4 py-3 sm:px-6 lg:px-8">
+                <Link to="/" className="flex items-center gap-2 text-lg font-bold text-slate-900" onClick={close}>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
+                        <i className="bi bi-bag" aria-hidden="true"/>
+                    </span>
+                    Ecommerce
+                </Link>
 
-                        )}
+                <ul className={cn(
+                    "order-last w-full flex-col gap-1 md:order-none md:flex md:w-auto md:flex-row",
+                    menuOpen ? "flex" : "hidden",
+                )}>
+                    {links.map(l => (
+                        <li key={l.to}>
+                            <NavLink to={l.to} end={l.end} className={navClass} onClick={close}>
+                                <i className={`bi bi-${l.icon}`} aria-hidden="true"/>{l.label}
+                            </NavLink>
+                        </li>
+                    ))}
+                </ul>
 
-
-                    </div>
-
-
-                    <div className="items-center justify-between hidden w-full md:flex md:w-auto md:order-1"
-                         id="navbar-user">
-                        <ul className="flex flex-col font-medium p-4 md:p-0 mt-4 border border-gray-100 rounded-lg bg-gray-50 md:flex-row md:space-x-8 md:mt-0 md:border-0 md:bg-white dark:bg-gray-800 md:dark:bg-gray-900 dark:border-gray-700">
-                            <li>
-                                <Link to={"/"} className="block py-2 pl-3 pr-4 text-gray-900 rounded hover:bg-gray-100 md:hover:bg-transparent md:hover:text-blue-700 md:p-0">Home</Link>
-                            </li>
-                            <li>
-                                <Link to={"/admin/category/list"} className="block py-2 pl-3 pr-4 text-gray-900 rounded hover:bg-gray-100 md:hover:bg-transparent md:hover:text-blue-700 md:p-0">Categories</Link>
-                            </li>
-                            <li>
-                                <Link to={"/admin/product/list"} className="block py-2 pl-3 pr-4 text-gray-900 rounded hover:bg-gray-100 md:hover:bg-transparent md:hover:text-blue-700 md:p-0">Products</Link>
-                            </li>
-                        </ul>
-                    </div>
+                <div className="ml-auto flex items-center gap-2">
+                    {isAuth ? (
+                        <span className="hidden items-center gap-2 text-sm text-slate-600 sm:flex">
+                            <i className="bi bi-person-circle text-lg text-slate-400" aria-hidden="true"/>
+                            {user?.email}
+                        </span>
+                    ) : (
+                        <Link to="/login" className={buttonClasses("primary", "sm")} onClick={close}>
+                            <i className="bi bi-box-arrow-in-right" aria-hidden="true"/> Log in
+                        </Link>
+                    )}
+                    <button type="button" onClick={() => setMenuOpen(o => !o)}
+                            className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 md:hidden"
+                            aria-label="Toggle menu" aria-expanded={menuOpen}>
+                        <i className={`bi ${menuOpen ? "bi-x-lg" : "bi-list"} text-xl`} aria-hidden="true"/>
+                    </button>
                 </div>
             </nav>
         </header>

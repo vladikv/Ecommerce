@@ -1,98 +1,107 @@
-import {useEffect, useState} from "react";
-import {ICategoryItem} from "./types.ts";
+import {useCallback, useEffect, useState} from "react";
 import http_common from "../../../../http_common.ts";
-import {Link} from "react-router-dom";
-import ModalDelete from "../../../common/ModalDelete.tsx";
+import {ICategoryItem} from "../types.ts";
+import PageHeader from "../../../ui/PageHeader.tsx";
+import Button, {ButtonLink} from "../../../ui/Button.tsx";
+import Card from "../../../ui/Card.tsx";
+import EmptyState from "../../../ui/EmptyState.tsx";
+import Alert from "../../../ui/Alert.tsx";
+import ConfirmDialog from "../../../ui/ConfirmDialog.tsx";
+import {PageSpinner} from "../../../ui/Spinner.tsx";
+import {useToast} from "../../../ui/toast/useToast.ts";
+import {assetUrl} from "../../../../utils/images.ts";
+import {getErrorMessage} from "../../../../utils/errors.ts";
 
 const CategoryListPage = () => {
-
+    const toast = useToast();
     const [list, setList] = useState<ICategoryItem[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [toDelete, setToDelete] = useState<ICategoryItem | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
-    const getData = () => {
-        http_common
-            .get<ICategoryItem[]>("/api/categories")
-            .then(resp => {
-               setList(resp.data);
-            });
-    }
-    useEffect(() => {
-        getData();
-    },[]);
+    const load = useCallback(() => {
+        http_common.get<ICategoryItem[]>("/api/categories")
+            .then(({data}) => { setList(data); setError(""); })
+            .catch(err => setError(getErrorMessage(err, "Failed to load categories")))
+            .finally(() => setLoading(false));
+    }, []);
 
-    const handleDelete = async (id: number) => {
+    useEffect(load, [load]);
+
+    const confirmDelete = async () => {
+        if (!toDelete) return;
+        setDeleting(true);
         try {
-            await http_common.delete(`/api/categories/${id}`).then(() => {
-                getData();
-            });
-        } catch (error) {
-            console.error("Error deleting category:", error);
+            await http_common.delete(`/api/categories/${toDelete.id}`);
+            toast.success(`Category "${toDelete.name}" deleted`);
+            setList(l => l.filter(c => c.id !== toDelete.id));
+        } catch (err) {
+            toast.error(getErrorMessage(err, "Could not delete the category"));
+        } finally {
+            setDeleting(false);
+            setToDelete(null);
         }
     };
 
-    const content = list.map(item => (
-        <tr className="bg-white border-b dark:bg-gray-800 dark:border-gray-700" key={item.id}>
-            <th scope="row"
-                className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-white">
-                {item.name}
-            </th>
-            <td className="px-6 py-4">
-                {item.description}
-            </td>
-            <td className="px-6 py-4">
-                <Link
-                    to={`/admin/category/edit/${item.id}`}
-                    className="mr-4 bg-transparent hover:bg-blue-500 text-blue-700 font-semibold hover:text-white py-2 px-4 border border-blue-500 hover:border-transparent rounded">
-                    Edit
-                </Link>
-
-                <ModalDelete
-                    id={item.id}
-                    text={item.name}
-                    deleteFunc={handleDelete}
-                ></ModalDelete>
-            </td>
-        </tr>
-    ));
-
+    const newButton = <ButtonLink to="/admin/category/create" icon="plus-lg">New category</ButtonLink>;
 
     return (
         <>
-            <div className="mx-auto max-w-2xl lg:text-center">
-                <h1 className={"mt-2 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl"}>
-                    Category List
-                </h1>
-            </div>
+            <PageHeader title="Categories" subtitle="Groups that products belong to" actions={newButton}/>
 
-            <Link to={"/admin/category/create"}
-                className="mb-6 text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 mr-2 mb-2 dark:bg-blue-600 dark:hover:bg-blue-700 focus:outline-none dark:focus:ring-blue-800"
-            >
-                Create
-            </Link>
+            {loading ? <PageSpinner/>
+                : error ? <Alert>{error}</Alert>
+                    : list.length === 0 ? (
+                        <EmptyState icon="tags" title="No categories yet"
+                                    description="Create the first category, then add products to it."
+                                    action={newButton}/>
+                    ) : (
+                        <Card className="overflow-x-auto">
+                            <table className="w-full text-left text-sm">
+                                <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                                <tr>
+                                    <th scope="col" className="px-4 py-3">Category</th>
+                                    <th scope="col" className="hidden px-4 py-3 md:table-cell">Description</th>
+                                    <th scope="col" className="px-4 py-3 text-right"><span className="sr-only">Actions</span></th>
+                                </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                {list.map(item => (
+                                    <tr key={item.id} className="hover:bg-slate-50">
+                                        <td className="px-4 py-3">
+                                            <div className="flex items-center gap-3">
+                                                <img src={assetUrl(item.imageSmall)} alt=""
+                                                     className="h-12 w-12 shrink-0 rounded-lg border border-slate-200 object-cover"/>
+                                                <span className="font-medium text-slate-900">{item.name}</span>
+                                            </div>
+                                        </td>
+                                        <td className="hidden max-w-md px-4 py-3 text-slate-600 md:table-cell">
+                                            <p className="line-clamp-2">{item.description}</p>
+                                        </td>
+                                        <td className="whitespace-nowrap px-4 py-3 text-right">
+                                            <ButtonLink to={`/admin/category/edit/${item.id}`} variant="ghost" size="sm"
+                                                        icon="pencil">Edit</ButtonLink>
+                                            <Button variant="danger-ghost" size="sm" icon="trash"
+                                                    onClick={() => setToDelete(item)}>Delete</Button>
+                                        </td>
+                                    </tr>
+                                ))}
+                                </tbody>
+                            </table>
+                        </Card>
+                    )}
 
-            <div className="mt-6 relative overflow-x-auto">
-
-                <table className="w-full text-sm text-left text-gray-500 dark:text-gray-400">
-                    <thead className="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
-                    <tr>
-                        <th scope="col" className="px-6 py-3">
-                            Name
-                        </th>
-                        <th scope="col" className="px-6 py-3">
-                            Description
-                        </th>
-                        <th scope="col" className="px-6 py-3">
-
-                        </th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                        {content}
-                    </tbody>
-                </table>
-            </div>
-
+            <ConfirmDialog
+                open={toDelete !== null}
+                title="Delete category?"
+                message={<>«{toDelete?.name}» and its image will be deleted. This cannot be undone.</>}
+                loading={deleting}
+                onConfirm={confirmDelete}
+                onCancel={() => setToDelete(null)}
+            />
         </>
-    )
+    );
 }
 
 export default CategoryListPage;
