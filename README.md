@@ -2,6 +2,8 @@
 
 > Full-Stack Web Application · 2026
 
+[![CI](https://github.com/vladikv/Ecommerce/actions/workflows/ci.yml/badge.svg)](https://github.com/vladikv/Ecommerce/actions/workflows/ci.yml)
+
 ## 📋 Description
 
 A full-stack e-commerce admin platform built from scratch as a learning project. The system features a RESTful API backend with JWT-based authentication, role-based access control, and automated image processing — paired with a modern React frontend for managing products and categories.
