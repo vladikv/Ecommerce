@@ -38,7 +38,7 @@ docker compose up --build
 - Backend API: http://localhost:8081 · Swagger UI: http://localhost:8081/swagger-ui/index.html
 - Admin account: created on first start from `ADMIN_EMAIL` / `ADMIN_PASSWORD`; if the password is empty, a generated one is printed once in the backend log (`docker compose logs backend`)
 
-The database and uploaded images are kept in Docker volumes; `docker compose down -v` wipes them.
+The database and uploaded images are kept in Docker volumes; `docker compose down -v` wipes them. The tables are created by Flyway migrations on first start.
 
 ### Local setup without Docker
 
@@ -85,6 +85,16 @@ npm run dev
 cd _2.WebApp && mvn test   # backend
 cd my-app && npm test      # frontend
 ```
+`MariaDbMigrationTest` runs the Flyway migrations and key queries on a real MariaDB 11.4 in Docker (Testcontainers).
+Without a running Docker it is skipped; CI always runs it.
+
+### Database schema
+The schema is managed by **Flyway** (`_2.WebApp/src/main/resources/db/migration`); Hibernate only validates it at startup
+(`ddl-auto=validate`) and the backend refuses to start if the entities and the tables disagree.
+To change the schema, add a new file `V<next number>__what_changes.sql` (never edit one that has already run) and update the entity.
+
+A database created by an older version (before Flyway, with `ddl-auto=update`) is recognised automatically:
+Flyway marks it as version 1 and leaves the tables as they are.
 
 After a local startup:
 - Frontend: http://localhost:5173
@@ -100,6 +110,7 @@ After a local startup:
 ![Spring Boot](https://img.shields.io/badge/Spring_Boot_3-6DB33F?style=flat&logo=spring&logoColor=white)
 ![Spring Security](https://img.shields.io/badge/Spring_Security-6DB33F?style=flat&logo=springsecurity&logoColor=white)
 ![Hibernate](https://img.shields.io/badge/Hibernate-59666C?style=flat&logo=hibernate&logoColor=white)
+![Flyway](https://img.shields.io/badge/Flyway-CC0200?style=flat&logo=flyway&logoColor=white)
 ![MariaDB](https://img.shields.io/badge/MariaDB-003545?style=flat&logo=mariadb&logoColor=white)
 ![Maven](https://img.shields.io/badge/Maven-C71A36?style=flat&logo=apachemaven&logoColor=white)
 ![JWT](https://img.shields.io/badge/JWT-000000?style=flat&logo=jsonwebtokens&logoColor=white)

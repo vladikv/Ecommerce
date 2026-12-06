@@ -8,7 +8,7 @@ import org.example.storage.StorageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.example.support.H2JpaTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.domain.Specification;
@@ -21,7 +21,7 @@ import static org.example.repositories.ProductSpecifications.inCategory;
 import static org.example.repositories.ProductSpecifications.matches;
 
 /** Search, filters, sorting and paging against a real (in-memory H2) database. */
-@DataJpaTest(properties = "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect")
+@H2JpaTest
 class ProductSearchTest {
 
     // Main's startup runner needs these; they are not part of the JPA slice.
