@@ -178,4 +178,24 @@ class ProductServiceTest {
         verify(storageService).removeFile("a.webp");
         verify(storageService).removeFile("b.webp");
     }
+
+    @Test
+    void getByCategory_returnsOnlyThatCategory() {
+        var product = productWithTwoImages();
+        var dto = new ProductItemDTO();
+        when(categoryRepository.findById(1)).thenReturn(Optional.of(category(1)));
+        when(productRepository.findByCategoryId(1)).thenReturn(List.of(product));
+        when(productMapper.listProductsToItemDTO(List.of(product))).thenReturn(List.of(dto));
+
+        assertThat(service.getByCategory(1)).containsExactly(dto);
+        verify(productRepository, never()).findAll();
+    }
+
+    @Test
+    void getByCategory_unknownCategory_throwsNotFound() {
+        when(categoryRepository.findById(99)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.getByCategory(99)).isInstanceOf(ResourceNotFoundException.class);
+        verify(productRepository, never()).findByCategoryId(anyInt());
+    }
 }

@@ -3,7 +3,7 @@ import {FormikHelpers} from "formik";
 import http_common from "../../../../http_common.ts";
 import {IProductFormValues, IProductItem, toProductFormData} from "../types.ts";
 import ProductForm from "../ProductForm.tsx";
-import {useCategories} from "../useCategories.ts";
+import {useCategories} from "../../../../hooks/useCategories.ts";
 import PageHeader from "../../../ui/PageHeader.tsx";
 import {PageSpinner} from "../../../ui/Spinner.tsx";
 import Alert from "../../../ui/Alert.tsx";
