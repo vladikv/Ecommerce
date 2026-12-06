@@ -1,5 +1,5 @@
 import {useEffect, useState} from "react";
-import {Link, useParams} from "react-router-dom";
+import {Link, useLocation, useNavigate, useParams} from "react-router-dom";
 import axios from "axios";
 import http_common from "../../http_common.ts";
 import {IProductItem} from "../admin/product/types.ts";
@@ -8,6 +8,12 @@ import Alert from "../ui/Alert.tsx";
 import {ButtonLink} from "../ui/Button.tsx";
 import {PageSpinner} from "../ui/Spinner.tsx";
 import {useAuth} from "../../auth/useAuth.ts";
+import {loginUrl} from "../../auth/session.ts";
+import {useCart} from "../../cart/useCart.ts";
+import {addToCart} from "../../cart/cartApi.ts";
+import Button from "../ui/Button.tsx";
+import {useToast} from "../ui/toast/useToast.ts";
+import {MAX_QUANTITY} from "../../entities/Cart.ts";
 import {imageUrl} from "../../utils/images.ts";
 import {cn} from "../../utils/cn.ts";
 import {formatPrice} from "../../utils/price.ts";
@@ -16,7 +22,12 @@ import {getErrorMessage} from "../../utils/errors.ts";
 /** Public product page: photo gallery, category and description. */
 const ProductPage = () => {
     const {id} = useParams();
-    const {isAdmin} = useAuth();
+    const {isAuth, isAdmin} = useAuth();
+    const {quantityOf} = useCart();
+    const navigate = useNavigate();
+    const location = useLocation();
+    const toast = useToast();
+    const [adding, setAdding] = useState(false);
     const [product, setProduct] = useState<IProductItem>();
     const [notFound, setNotFound] = useState(false);
     const [error, setError] = useState("");
@@ -45,6 +56,25 @@ const ProductPage = () => {
     }
     if (error) return <Alert>{error}</Alert>;
     if (!product) return <PageSpinner/>;
+
+    const inCart = quantityOf(product.id);
+
+    const add = async () => {
+        if (!isAuth) {
+            // Come back to this product after logging in.
+            navigate(loginUrl(location.pathname));
+            return;
+        }
+        setAdding(true);
+        try {
+            await addToCart(product.id);
+            toast.success(`"${product.name}" added to the cart`);
+        } catch (err) {
+            toast.error(getErrorMessage(err, "Could not add to the cart"));
+        } finally {
+            setAdding(false);
+        }
+    };
 
     const images = product.images;
     const main = images[selected]?.image;
@@ -96,6 +126,17 @@ const ProductPage = () => {
                     <p className={product.price > 0 ? "mt-3 text-3xl font-bold text-slate-900" : "mt-3 text-lg text-slate-400"}>
                         {formatPrice(product.price)}
                     </p>
+                    {product.price > 0 && (
+                        <div className="mt-5 flex flex-wrap items-center gap-3">
+                            <Button icon="cart-plus" loading={adding} disabled={inCart >= MAX_QUANTITY}
+                                    onClick={add}>Add to cart</Button>
+                            {inCart > 0 && (
+                                <span className="text-sm text-slate-600">
+                                    In your cart: {inCart} · <Link to="/cart" className="font-medium text-indigo-600 hover:text-indigo-800">View cart</Link>
+                                </span>
+                            )}
+                        </div>
+                    )}
                     {product.description
                         ? <p className="mt-4 whitespace-pre-line leading-relaxed text-slate-600">{product.description}</p>
                         : <p className="mt-4 text-slate-400">No description yet.</p>}

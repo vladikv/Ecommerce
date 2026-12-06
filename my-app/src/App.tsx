@@ -14,11 +14,15 @@ import ProductPage from "./components/catalog/ProductPage.tsx";
 import NotFoundPage from "./components/common/NotFoundPage.tsx";
 import RequireAdmin from "./auth/RequireAdmin.tsx";
 import AuthInterceptor from "./auth/AuthInterceptor.tsx";
+import RequireAuth from "./auth/RequireAuth.tsx";
+import CartLoader from "./cart/CartLoader.tsx";
+import CartPage from "./components/cart/CartPage.tsx";
 
 function App() {
     return (
         <>
             <AuthInterceptor/>
+            <CartLoader/>
             <Routes>
                 <Route path="/" element={<DefaultLayout/>}>
                     <Route index element={<HomePage/>}/>
@@ -26,6 +30,10 @@ function App() {
                     <Route path="register" element={<RegisterPage/>}/>
                     <Route path="products" element={<CatalogPage/>}/>
                     <Route path="products/:id" element={<ProductPage/>}/>
+
+                    <Route element={<RequireAuth/>}>
+                        <Route path="cart" element={<CartPage/>}/>
+                    </Route>
 
                     <Route path="admin" element={<RequireAdmin/>}>
                         <Route path="category">
