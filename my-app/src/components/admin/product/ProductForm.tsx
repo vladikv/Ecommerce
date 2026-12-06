@@ -10,6 +10,7 @@ import ImageDropzone from "../../ui/ImageDropzone.tsx";
 import Button, {ButtonLink} from "../../ui/Button.tsx";
 import Card from "../../ui/Card.tsx";
 import {imageUrl} from "../../../utils/images.ts";
+import {CURRENCY, normalizePrice} from "../../../utils/price.ts";
 
 interface Props {
     categories: ICategoryItem[];
@@ -20,13 +21,18 @@ interface Props {
     onSubmit: (values: IProductFormValues, helpers: FormikHelpers<IProductFormValues>) => Promise<void>;
 }
 
-const empty: IProductFormValues = {name: "", description: "", categoryId: "", images: [], removeImageIds: []};
+const empty: IProductFormValues = {name: "", description: "", price: "", categoryId: "", images: [], removeImageIds: []};
 
 /** Create and edit share this form. Limits match ProductCreateDTO / ProductUpdateDTO. */
 const ProductForm: FC<Props> = ({categories, initialValues = empty, currentImages = [], submitLabel, onSubmit}) => {
     const schema = Yup.object({
         name: Yup.string().trim().required("Name is required").max(250, "Name must be at most 250 characters"),
         description: Yup.string().max(4000, "Description must be at most 4000 characters"),
+        price: Yup.string().required("Price is required")
+            .test("format", "Enter a number with at most 2 decimals, e.g. 499.99",
+                v => !v || /^\d{1,8}([.]\d{1,2})?$/.test(normalizePrice(v)))
+            .test("positive", "Price must be greater than 0",
+                v => !v || !/^\d{1,8}([.]\d{1,2})?$/.test(normalizePrice(v)) || Number(normalizePrice(v)) > 0),
         categoryId: Yup.string().required("Choose a category"),
         images: Yup.array().test("at-least-one", "At least one image is required", function (files) {
             const removed: number[] = this.parent.removeImageIds ?? [];
@@ -46,6 +52,8 @@ const ProductForm: FC<Props> = ({categories, initialValues = empty, currentImage
             <form onSubmit={handleSubmit} noValidate>
                 <TextField label="Name" placeholder="e.g. iPhone 15" {...getFieldProps("name")}
                            error={touched.name && errors.name}/>
+                <TextField label={`Price, ${CURRENCY}`} id="price" inputMode="decimal" placeholder="e.g. 499.99"
+                           {...getFieldProps("price")} error={touched.price && errors.price}/>
                 <Select label="Category" placeholder="Choose a category"
                         options={categories.map(c => ({value: c.id, label: c.name}))}
                         {...getFieldProps("categoryId")} error={touched.categoryId && errors.categoryId}/>

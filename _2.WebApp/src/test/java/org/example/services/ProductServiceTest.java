@@ -22,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -65,6 +66,7 @@ class ProductServiceTest {
         var dto = new ProductUpdateDTO();
         dto.setName("  New name ");
         dto.setDescription("New description");
+        dto.setPrice(new BigDecimal("1299.50"));
         dto.setCategoryId(categoryId);
         dto.setRemoveImageIds(new ArrayList<>(removeIds));
         dto.setImages(new ArrayList<>(files));
@@ -75,6 +77,7 @@ class ProductServiceTest {
     void create_savesProductAndEveryImage() {
         var dto = new ProductCreateDTO();
         dto.setName("Phone");
+        dto.setPrice(new BigDecimal("499.99"));
         dto.setCategoryId(1);
         dto.setImages(List.of(file("1.png"), file("2.png")));
         when(categoryRepository.findById(1)).thenReturn(Optional.of(category(1)));
@@ -83,7 +86,8 @@ class ProductServiceTest {
 
         service.create(dto);
 
-        verify(productRepository).save(argThat(p -> p.getName().equals("Phone") && p.getCategory().getId() == 1));
+        verify(productRepository).save(argThat(p -> p.getName().equals("Phone")
+                && p.getPrice().equals(new BigDecimal("499.99")) && p.getCategory().getId() == 1));
         verify(productImageRepository, times(2)).save(any());
         verify(storageService, times(2)).saveByFormat(any(), eq(FileSaveFormat.WEBP));
     }
@@ -113,6 +117,7 @@ class ProductServiceTest {
         assertThat(product.getImages()).extracting(ProductImageEntity::getImage).containsExactly("b.webp", "new.webp");
         assertThat(product.getName()).isEqualTo("New name");
         assertThat(product.getDescription()).isEqualTo("New description");
+        assertThat(product.getPrice()).isEqualByComparingTo("1299.50");
         assertThat(product.getCategory().getId()).isEqualTo(2);
         verify(storageService).removeFile("a.webp");
         verify(storageService, never()).removeFile("b.webp");

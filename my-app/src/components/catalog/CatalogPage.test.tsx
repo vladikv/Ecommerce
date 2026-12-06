@@ -13,10 +13,10 @@ const mockedGet = vi.mocked(http_common.get);
 const phones = {id: 1, name: "Phones", description: "", imageAvatar: "", imageSmall: "", imageNormal: "", imageLarge: ""};
 const laptops = {...phones, id: 2, name: "Laptops"};
 const pixel = {
-    id: 7, name: "Pixel", description: "Good camera", categoryId: 1, categoryName: "Phones",
+    id: 7, name: "Pixel", description: "Good camera", price: 499.99, categoryId: 1, categoryName: "Phones",
     images: [{id: 11, productId: 7, image: "a.webp"}],
 };
-const macbook = {id: 8, name: "MacBook", description: "", categoryId: 2, categoryName: "Laptops", images: []};
+const macbook = {id: 8, name: "MacBook", description: "", price: 0, categoryId: 2, categoryName: "Laptops", images: []};
 
 describe("CatalogPage", () => {
     beforeEach(() => {
@@ -34,6 +34,8 @@ describe("CatalogPage", () => {
         expect(await screen.findByRole("link", {name: /pixel/i})).toHaveAttribute("href", "/products/7");
         expect(screen.getByRole("link", {name: /macbook/i})).toHaveAttribute("href", "/products/8");
         expect(screen.getByText("2 products")).toBeInTheDocument();
+        expect(screen.getByRole("link", {name: /pixel/i})).toHaveTextContent(/499,99\s₴/);
+        expect(screen.getByRole("link", {name: /macbook/i})).toHaveTextContent("No price yet");
         expect(mockedGet).toHaveBeenCalledWith("/api/products", {params: undefined});
     });
 

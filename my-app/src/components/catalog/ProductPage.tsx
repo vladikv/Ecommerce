@@ -10,6 +10,7 @@ import {PageSpinner} from "../ui/Spinner.tsx";
 import {useAuth} from "../../auth/useAuth.ts";
 import {imageUrl} from "../../utils/images.ts";
 import {cn} from "../../utils/cn.ts";
+import {formatPrice} from "../../utils/price.ts";
 import {getErrorMessage} from "../../utils/errors.ts";
 
 /** Public product page: photo gallery, category and description. */
@@ -92,6 +93,9 @@ const ProductPage = () => {
                         {product.categoryName}
                     </Link>
                     <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{product.name}</h1>
+                    <p className={product.price > 0 ? "mt-3 text-3xl font-bold text-slate-900" : "mt-3 text-lg text-slate-400"}>
+                        {formatPrice(product.price)}
+                    </p>
                     {product.description
                         ? <p className="mt-4 whitespace-pre-line leading-relaxed text-slate-600">{product.description}</p>
                         : <p className="mt-4 text-slate-400">No description yet.</p>}

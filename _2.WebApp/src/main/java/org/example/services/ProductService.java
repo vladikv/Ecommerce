@@ -59,6 +59,7 @@ public class ProductService {
         var product = ProductEntity.builder()
                 .name(dto.getName().trim())
                 .description(dto.getDescription())
+                .price(dto.getPrice())
                 .category(category)
                 .images(new ArrayList<>())
                 .build();
@@ -85,6 +86,7 @@ public class ProductService {
 
         product.setName(dto.getName().trim());
         product.setDescription(dto.getDescription());
+        product.setPrice(dto.getPrice());
         product.setCategory(category);
 
         product.getImages().removeIf(img -> removeIds.contains(img.getId()));
