@@ -44,7 +44,7 @@ class ShopFlowIntegrationTest extends ApiIntegrationTest {
         assertThat(product.get("images")).hasSize(2);
 
         // A guest finds it in the catalog.
-        var found = get("/api/products?search=" + name.substring(6) + "&categoryId=" + categoryId, null);
+        var found = get("/api/products?q=" + name.substring(6), null);
         assertThat(found.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(found.getBody().get("totalItems").asInt()).isEqualTo(1);
         assertThat(found.getBody().get("items").get(0).get("price").decimalValue()).isEqualByComparingTo("499.99");
