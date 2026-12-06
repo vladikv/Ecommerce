@@ -37,6 +37,13 @@ public class ProductService {
         return productMapper.listProductsToItemDTO(productRepository.findAll());
     }
 
+    /** Products of one category, for the catalog filter. 404 if the category does not exist. */
+    @Transactional(readOnly = true)
+    public List<ProductItemDTO> getByCategory(int categoryId) {
+        findCategory(categoryId);
+        return productMapper.listProductsToItemDTO(productRepository.findByCategoryId(categoryId));
+    }
+
     @Transactional(readOnly = true)
     public ProductItemDTO getById(int id) {
         return productMapper.productToItemDTO(findProduct(id));

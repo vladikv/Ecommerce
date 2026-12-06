@@ -9,6 +9,8 @@ import ProductEditPage from "./components/admin/product/edit/ProductEditPage.tsx
 import LoginPage from "./components/auth/login/LoginPage.tsx";
 import RegisterPage from "./components/auth/register/RegisterPage.tsx";
 import HomePage from "./components/home/HomePage.tsx";
+import CatalogPage from "./components/catalog/CatalogPage.tsx";
+import ProductPage from "./components/catalog/ProductPage.tsx";
 import NotFoundPage from "./components/common/NotFoundPage.tsx";
 import RequireAdmin from "./auth/RequireAdmin.tsx";
 import AuthInterceptor from "./auth/AuthInterceptor.tsx";
@@ -22,6 +24,8 @@ function App() {
                     <Route index element={<HomePage/>}/>
                     <Route path="login" element={<LoginPage/>}/>
                     <Route path="register" element={<RegisterPage/>}/>
+                    <Route path="products" element={<CatalogPage/>}/>
+                    <Route path="products/:id" element={<ProductPage/>}/>
 
                     <Route path="admin" element={<RequireAdmin/>}>
                         <Route path="category">

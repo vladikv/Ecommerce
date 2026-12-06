@@ -8,6 +8,7 @@ import {buttonClasses} from "../../ui/buttonStyles.ts";
 
 const links = [
     {to: "/", label: "Home", icon: "house", end: true, admin: false},
+    {to: "/products", label: "Catalog", icon: "grid", end: false, admin: false},
     {to: "/admin/category/list", label: "Categories", icon: "tags", end: false, admin: true},
     {to: "/admin/product/list", label: "Products", icon: "box-seam", end: false, admin: true},
 ];

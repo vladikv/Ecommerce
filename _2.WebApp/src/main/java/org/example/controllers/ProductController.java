@@ -21,9 +21,10 @@ import java.util.List;
 public class ProductController {
     private final ProductService productService;
 
+    /** Public. Optional categoryId narrows the list to one category. */
     @GetMapping
-    public ResponseEntity<List<ProductItemDTO>> getAll() {
-        return ResponseEntity.ok(productService.getAll());
+    public ResponseEntity<List<ProductItemDTO>> getAll(@RequestParam(required = false) Integer categoryId) {
+        return ResponseEntity.ok(categoryId == null ? productService.getAll() : productService.getByCategory(categoryId));
     }
 
     @GetMapping("{id}")
