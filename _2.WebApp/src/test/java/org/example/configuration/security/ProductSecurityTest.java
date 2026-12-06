@@ -3,6 +3,7 @@ package org.example.configuration.security;
 import org.example.configuration.CorsConfig;
 import org.example.constants.Roles;
 import org.example.controllers.ProductController;
+import org.example.dto.PageDTO;
 import org.example.dto.product.ProductItemDTO;
 import org.example.services.ProductService;
 import org.example.services.SeedService;
@@ -51,25 +52,30 @@ class ProductSecurityTest {
 
     @Test
     void anonymous_canBrowseTheCatalog() throws Exception {
-        when(productService.getAll()).thenReturn(List.of(product(7, "Pixel")));
+        when(productService.search(null, null, null, 0, 12))
+                .thenReturn(new PageDTO<>(List.of(product(7, "Pixel")), 0, 12, 1, 1));
         when(productService.getById(7)).thenReturn(product(7, "Pixel"));
 
         mvc.perform(get("/api/products"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].name").value("Pixel"));
+                .andExpect(jsonPath("$.items[0].name").value("Pixel"))
+                .andExpect(jsonPath("$.totalItems").value(1));
         mvc.perform(get("/api/products/7"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(7));
     }
 
     @Test
-    void categoryIdParam_filtersByCategory() throws Exception {
-        when(productService.getByCategory(3)).thenReturn(List.of(product(8, "Galaxy")));
+    void queryParams_reachTheService() throws Exception {
+        when(productService.search(3, "gal", "price_desc", 2, 24))
+                .thenReturn(new PageDTO<>(List.of(product(8, "Galaxy")), 2, 24, 49, 3));
 
-        mvc.perform(get("/api/products").param("categoryId", "3"))
+        mvc.perform(get("/api/products").param("categoryId", "3").param("q", "gal")
+                        .param("sort", "price_desc").param("page", "2").param("size", "24"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].name").value("Galaxy"));
-        verify(productService, never()).getAll();
+                .andExpect(jsonPath("$.items[0].name").value("Galaxy"))
+                .andExpect(jsonPath("$.page").value(2))
+                .andExpect(jsonPath("$.totalPages").value(3));
     }
 
     @Test

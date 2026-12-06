@@ -3,6 +3,7 @@ package org.example.controllers;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.example.dto.PageDTO;
 import org.example.dto.product.ProductCreateDTO;
 import org.example.dto.product.ProductItemDTO;
 import org.example.dto.product.ProductUpdateDTO;
@@ -12,8 +13,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("api/products")
@@ -21,10 +20,18 @@ import java.util.List;
 public class ProductController {
     private final ProductService productService;
 
-    /** Public. Optional categoryId narrows the list to one category. */
+    /**
+     * Public catalog search, one page at a time (page is 0-based).
+     * sort: newest (default), price_asc, price_desc, name.
+     */
     @GetMapping
-    public ResponseEntity<List<ProductItemDTO>> getAll(@RequestParam(required = false) Integer categoryId) {
-        return ResponseEntity.ok(categoryId == null ? productService.getAll() : productService.getByCategory(categoryId));
+    public ResponseEntity<PageDTO<ProductItemDTO>> search(
+            @RequestParam(required = false) Integer categoryId,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String sort,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "" + ProductService.DEFAULT_PAGE_SIZE) int size) {
+        return ResponseEntity.ok(productService.search(categoryId, q, sort, page, size));
     }
 
     @GetMapping("{id}")

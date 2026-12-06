@@ -2,6 +2,7 @@ package org.example.services;
 
 import org.example.dto.product.ProductCreateDTO;
 import org.example.dto.product.ProductItemDTO;
+import org.example.dto.product.ProductSort;
 import org.example.dto.product.ProductUpdateDTO;
 import org.example.entities.CategoryEntity;
 import org.example.entities.ProductEntity;
@@ -16,9 +17,14 @@ import org.example.storage.FileSaveFormat;
 import org.example.storage.StorageService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -185,22 +191,45 @@ class ProductServiceTest {
     }
 
     @Test
-    void getByCategory_returnsOnlyThatCategory() {
+    void search_returnsAPageWithTotals() {
         var product = productWithTwoImages();
         var dto = new ProductItemDTO();
         when(categoryRepository.findById(1)).thenReturn(Optional.of(category(1)));
-        when(productRepository.findByCategoryId(1)).thenReturn(List.of(product));
-        when(productMapper.listProductsToItemDTO(List.of(product))).thenReturn(List.of(dto));
+        when(productRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(product), PageRequest.of(1, 1), 3));
+        when(productMapper.productToItemDTO(product)).thenReturn(dto);
 
-        assertThat(service.getByCategory(1)).containsExactly(dto);
-        verify(productRepository, never()).findAll();
+        var page = service.search(1, "pix", "price_asc", 1, 1);
+
+        assertThat(page.items()).containsExactly(dto);
+        assertThat(page.page()).isEqualTo(1);
+        assertThat(page.totalItems()).isEqualTo(3);
+        assertThat(page.totalPages()).isEqualTo(3);
+        var pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(productRepository).findAll(any(Specification.class), pageable.capture());
+        assertThat(pageable.getValue().getSort()).isEqualTo(ProductSort.PRICE_ASC.sort());
     }
 
     @Test
-    void getByCategory_unknownCategory_throwsNotFound() {
+    void search_unknownCategory_throwsNotFound() {
         when(categoryRepository.findById(99)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.getByCategory(99)).isInstanceOf(ResourceNotFoundException.class);
-        verify(productRepository, never()).findByCategoryId(anyInt());
+        assertThatThrownBy(() -> service.search(99, null, null, 0, 12)).isInstanceOf(ResourceNotFoundException.class);
+        verify(productRepository, never()).findAll(any(Specification.class), any(Pageable.class));
+    }
+
+    @Test
+    void search_rejectsBadSortPageAndSize() {
+        assertThatThrownBy(() -> service.search(null, null, "cheapest", 0, 12))
+                .isInstanceOf(FieldValidationException.class)
+                .hasMessage("Sort must be one of: newest, price_asc, price_desc, name");
+        assertThatThrownBy(() -> service.search(null, null, null, -1, 12))
+                .isInstanceOf(FieldValidationException.class);
+        assertThatThrownBy(() -> service.search(null, null, null, 0, 0))
+                .isInstanceOf(FieldValidationException.class);
+        assertThatThrownBy(() -> service.search(null, null, null, 0, 49))
+                .isInstanceOf(FieldValidationException.class)
+                .hasMessage("Size must be between 1 and 48");
+        verifyNoInteractions(productRepository);
     }
 }

@@ -1,8 +1,10 @@
 package org.example.services;
 
 import lombok.RequiredArgsConstructor;
+import org.example.dto.PageDTO;
 import org.example.dto.product.ProductCreateDTO;
 import org.example.dto.product.ProductItemDTO;
+import org.example.dto.product.ProductSort;
 import org.example.dto.product.ProductUpdateDTO;
 import org.example.entities.CategoryEntity;
 import org.example.entities.ProductEntity;
@@ -13,8 +15,13 @@ import org.example.mappers.ProductMapper;
 import org.example.repositories.CategoryRepository;
 import org.example.repositories.ProductImageRepository;
 import org.example.repositories.ProductRepository;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.jpa.domain.Specification;
 import org.example.storage.FileSaveFormat;
 import org.example.storage.StorageService;
+
+import static org.example.repositories.ProductSpecifications.inCategory;
+import static org.example.repositories.ProductSpecifications.matches;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -32,16 +39,26 @@ public class ProductService {
     private final ProductMapper productMapper;
     private final StorageService storageService;
 
-    @Transactional(readOnly = true)
-    public List<ProductItemDTO> getAll() {
-        return productMapper.listProductsToItemDTO(productRepository.findAll());
-    }
+    public static final int DEFAULT_PAGE_SIZE = 12;
+    public static final int MAX_PAGE_SIZE = 48;
 
-    /** Products of one category, for the catalog filter. 404 if the category does not exist. */
+    /**
+     * One page of products. Every filter is optional: categoryId (404 if the category does not exist),
+     * q (text in the name or description) and sort (see {@link ProductSort}).
+     * A page past the end comes back empty with the real totals, so the client can step back.
+     */
     @Transactional(readOnly = true)
-    public List<ProductItemDTO> getByCategory(int categoryId) {
-        findCategory(categoryId);
-        return productMapper.listProductsToItemDTO(productRepository.findByCategoryId(categoryId));
+    public PageDTO<ProductItemDTO> search(Integer categoryId, String q, String sort, int page, int size) {
+        var order = ProductSort.fromParam(sort);
+        if (page < 0) throw new FieldValidationException("page", "Page must be 0 or greater");
+        if (size < 1 || size > MAX_PAGE_SIZE) {
+            throw new FieldValidationException("size", "Size must be between 1 and " + MAX_PAGE_SIZE);
+        }
+        if (categoryId != null) findCategory(categoryId);
+
+        Specification<ProductEntity> filter = Specification.where(inCategory(categoryId)).and(matches(q));
+        var result = productRepository.findAll(filter, PageRequest.of(page, size, order.sort()));
+        return PageDTO.of(result.map(productMapper::productToItemDTO));
     }
 
     @Transactional(readOnly = true)
