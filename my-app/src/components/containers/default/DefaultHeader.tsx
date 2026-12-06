@@ -1,6 +1,7 @@
 import {useState} from "react";
 import {Link, NavLink, useNavigate} from "react-router-dom";
 import {useAuth} from "../../../auth/useAuth.ts";
+import {useCart} from "../../../cart/useCart.ts";
 import {endSession} from "../../../auth/session.ts";
 import {useToast} from "../../ui/toast/useToast.ts";
 import {cn} from "../../../utils/cn.ts";
@@ -20,6 +21,7 @@ const navClass = ({isActive}: { isActive: boolean }) => cn(
 
 const DefaultHeader = () => {
     const {isAuth, user, isAdmin} = useAuth();
+    const {count} = useCart();
     const navigate = useNavigate();
     const toast = useToast();
     const [menuOpen, setMenuOpen] = useState(false);
@@ -56,6 +58,17 @@ const DefaultHeader = () => {
                 </ul>
 
                 <div className="ml-auto flex items-center gap-2">
+                    <Link to="/cart" onClick={close}
+                          aria-label={count > 0 ? `Cart, ${count} ${count === 1 ? "item" : "items"}` : "Cart"}
+                          className="relative rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+                        <i className="bi bi-cart3 text-xl" aria-hidden="true"/>
+                        {count > 0 && (
+                            <span aria-hidden="true"
+                                  className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1 text-xs font-semibold text-white">
+                                {count > 99 ? "99+" : count}
+                            </span>
+                        )}
+                    </Link>
                     {isAuth ? (
                         <>
                             <span className="hidden items-center gap-2 text-sm text-slate-600 sm:flex">

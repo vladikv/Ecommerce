@@ -14,6 +14,7 @@ A full-stack e-commerce admin platform built from scratch as a learning project.
 
 - 🔐 **JWT authentication** with role-based access control (USER / ADMIN) using Spring Security
 - 🛍️ **Public catalog**: product grid with prices, search, category filter, sorting and pages, all kept in the URL (`/products?category=2&q=phone&sort=price_asc&page=2`), and a product page with a photo gallery, no login needed
+- 🛒 **Cart** kept on the server for signed-in users (it follows them between devices): add from the product page, change quantities, remove, clear; item count in the header
 - 🚪 **Sign up, log in, log out** on the frontend; `/admin/*` pages are guarded by role, expired sessions log out automatically
 - 📦 **Full REST API** with CRUD operations for products, categories, users, and images — documented via Swagger UI
 - 🖼️ **Automatic image resizing** on upload — generates 5 optimized sizes (150px → 1200px) using Thumbnailator
@@ -168,6 +169,11 @@ Ecommerce/
 | POST | `/api/products` | Create product (multipart: `name`, `description`, `price`, `categoryId`, `images`...); `price` > 0, at most 2 decimals | Admin |
 | PUT | `/api/products/{id}` | Update product (same fields as create); keeps current images except `removeImageIds`, adds new `images` | Admin |
 | DELETE | `/api/products/{id}` | Delete product | Admin |
+| GET | `/api/cart` | The signed-in user's cart | User |
+| POST | `/api/cart/items` | Add `{productId, quantity}` (quantity defaults to 1; at most 99 of one product; 409 for a product without a price) | User |
+| PUT | `/api/cart/items/{productId}` | Set `{quantity}` (1–99) | User |
+| DELETE | `/api/cart/items/{productId}` | Remove one product | User |
+| DELETE | `/api/cart` | Empty the cart | User |
 
 ### Product search
 `GET /api/products` takes optional query parameters and returns one page:
@@ -193,4 +199,5 @@ All errors share one JSON format (`GlobalExceptionHandler`):
 ```
 `400` validation · `401` bad credentials · `403` not allowed for your role · `404` not found · `409` email already registered / category has products · `413` file too large
 
+> Cart endpoints return the whole cart after the change: `{items: [{productId, name, categoryName, image, price, quantity, lineTotal}], totalQuantity, totalPrice}`. They need any signed-in user (`Authorization: Bearer <token>`).
 > Endpoints marked Admin require an `Authorization: Bearer <token>` header with the ADMIN role.

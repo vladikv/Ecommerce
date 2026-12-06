@@ -5,6 +5,7 @@ import {endSession, startSession} from "../../../auth/session.ts";
 import {adminToken, userToken} from "../../../test/token.ts";
 import {renderWithProviders} from "../../../test/render.tsx";
 import {store} from "../../../store";
+import {CartActionType} from "../../../entities/Cart.ts";
 
 describe("DefaultHeader", () => {
     afterEach(() => endSession());
@@ -33,5 +34,17 @@ describe("DefaultHeader", () => {
         expect(store.getState().auth.isAuth).toBe(false);
         expect(localStorage.token).toBeUndefined();
         expect(screen.getByRole("link", {name: /log in/i})).toBeInTheDocument();
+    });
+
+    it("shows the number of items in the cart and forgets it on logout", () => {
+        startSession(userToken());
+        store.dispatch({type: CartActionType.SET_CART, payload: {items: [], totalQuantity: 3, totalPrice: 0}});
+        renderWithProviders(<DefaultHeader/>);
+
+        expect(screen.getByRole("link", {name: "Cart, 3 items"})).toHaveAttribute("href", "/cart");
+
+        fireEvent.click(screen.getByRole("button", {name: /log out/i}));
+        expect(screen.getByRole("link", {name: "Cart"})).toBeInTheDocument();
+        expect(store.getState().cart.cart).toBeNull();
     });
 });

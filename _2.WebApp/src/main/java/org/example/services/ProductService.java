@@ -12,6 +12,7 @@ import org.example.entities.ProductImageEntity;
 import org.example.exception.FieldValidationException;
 import org.example.exception.ResourceNotFoundException;
 import org.example.mappers.ProductMapper;
+import org.example.repositories.CartItemRepository;
 import org.example.repositories.CategoryRepository;
 import org.example.repositories.ProductImageRepository;
 import org.example.repositories.ProductRepository;
@@ -35,6 +36,7 @@ import java.util.List;
 public class ProductService {
     private final ProductRepository productRepository;
     private final ProductImageRepository productImageRepository;
+    private final CartItemRepository cartItemRepository;
     private final CategoryRepository categoryRepository;
     private final ProductMapper productMapper;
     private final StorageService storageService;
@@ -119,6 +121,7 @@ public class ProductService {
     public void delete(int id) {
         var product = findProduct(id);
         var files = product.getImages().stream().map(ProductImageEntity::getImage).toList();
+        cartItemRepository.deleteByProductId(id); // otherwise the cart rows block the delete (foreign key)
         productRepository.delete(product); // images are removed by cascade
         files.forEach(storageService::removeFile);
     }

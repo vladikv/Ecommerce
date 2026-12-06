@@ -1,16 +1,24 @@
-import {fireEvent, screen} from "@testing-library/react";
-import {Route, Routes} from "react-router-dom";
+import {fireEvent, screen, waitFor} from "@testing-library/react";
+import {Route, Routes, useLocation} from "react-router-dom";
 import {AxiosError, AxiosHeaders} from "axios";
-import {beforeEach, describe, expect, it, vi} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+import {endSession, startSession} from "../../auth/session.ts";
+import {userToken} from "../../test/token.ts";
 import ProductPage from "./ProductPage.tsx";
 import http_common from "../../http_common.ts";
 import {renderWithProviders} from "../../test/render.tsx";
 
 vi.mock("../../http_common.ts", () => ({
-    default: {get: vi.fn()},
+    default: {get: vi.fn(), post: vi.fn(), defaults: {headers: {common: {}}}},
 }));
 
 const mockedGet = vi.mocked(http_common.get);
+const mockedPost = vi.mocked(http_common.post);
+
+const LoginProbe = () => {
+    const {search} = useLocation();
+    return <p>Login page{search}</p>;
+};
 
 const pixel = {
     id: 7, name: "Pixel", description: "Good camera", price: 499.99, categoryId: 1, categoryName: "Phones",
@@ -18,7 +26,10 @@ const pixel = {
 };
 
 const renderPage = (id = "7") => renderWithProviders(
-    <Routes><Route path="/products/:id" element={<ProductPage/>}/></Routes>,
+    <Routes>
+        <Route path="/products/:id" element={<ProductPage/>}/>
+        <Route path="/login" element={<LoginProbe/>}/>
+    </Routes>,
     {route: `/products/${id}`},
 );
 
@@ -27,6 +38,7 @@ describe("ProductPage", () => {
         vi.clearAllMocks();
         mockedGet.mockResolvedValue({data: pixel});
     });
+    afterEach(() => endSession());
 
     it("shows the product with a link back to its category", async () => {
         renderPage();
@@ -61,5 +73,37 @@ describe("ProductPage", () => {
 
         expect(await screen.findByText("Product not found")).toBeInTheDocument();
         expect(screen.getByRole("link", {name: /back to catalog/i})).toHaveAttribute("href", "/products");
+    });
+
+    it("sends a guest to log in, and back to this product afterwards", async () => {
+        renderPage();
+
+        fireEvent.click(await screen.findByRole("button", {name: /add to cart/i}));
+
+        expect(await screen.findByText("Login page?redirect=%2Fproducts%2F7")).toBeInTheDocument();
+        expect(mockedPost).not.toHaveBeenCalled();
+    });
+
+    it("adds to the cart for a signed-in user and shows how many are in it", async () => {
+        startSession(userToken());
+        mockedPost.mockResolvedValue({data: {
+            items: [{productId: 7, name: "Pixel", categoryName: "Phones", image: null, price: 499.99, quantity: 1, lineTotal: 499.99}],
+            totalQuantity: 1, totalPrice: 499.99,
+        }});
+        renderPage();
+
+        fireEvent.click(await screen.findByRole("button", {name: /add to cart/i}));
+
+        await waitFor(() => expect(mockedPost).toHaveBeenCalledWith("/api/cart/items", {productId: 7, quantity: 1}));
+        expect(await screen.findByText(/In your cart: 1/)).toBeInTheDocument();
+        expect(screen.getByRole("link", {name: "View cart"})).toHaveAttribute("href", "/cart");
+    });
+
+    it("has no Add to cart for a product without a price", async () => {
+        mockedGet.mockResolvedValue({data: {...pixel, price: 0}});
+        renderPage();
+
+        await screen.findByRole("heading", {name: "Pixel"});
+        expect(screen.queryByRole("button", {name: /add to cart/i})).not.toBeInTheDocument();
     });
 });
