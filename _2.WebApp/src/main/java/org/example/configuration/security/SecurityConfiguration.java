@@ -1,5 +1,6 @@
 package org.example.configuration.security;
 
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.example.constants.Roles;
 import org.springframework.context.annotation.Bean;
@@ -31,6 +32,10 @@ public class SecurityConfiguration {
                 .cors(Customizer.withDefaults()) // uses the corsFilter bean from CorsConfig, so preflight OPTIONS passes before authorization
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
+                                // A 403 (or any error) is rendered by forwarding to /error. That second dispatch runs
+                                // without the JWT filter, so securing it would turn every 403 into a 401, which the
+                                // frontend reads as "session over" and logs the user out.
+                                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                                 .requestMatchers("/").permitAll()
                                 .requestMatchers("/api/account/me").authenticated()
                                 .requestMatchers("/api/account/**").permitAll()
