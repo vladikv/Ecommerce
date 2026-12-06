@@ -46,9 +46,9 @@ class CartControllerSecurityTest {
 
     @Test
     void anonymous_isRejected() throws Exception {
-        mvc.perform(get("/api/cart")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/cart")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/cart/items").contentType(MediaType.APPLICATION_JSON).content("{\"productId\":7}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         verifyNoInteractions(cartService);
     }
 

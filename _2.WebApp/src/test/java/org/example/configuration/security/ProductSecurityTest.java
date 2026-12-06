@@ -1,5 +1,6 @@
 package org.example.configuration.security;
 
+import io.jsonwebtoken.ExpiredJwtException;
 import org.example.configuration.CorsConfig;
 import org.example.constants.Roles;
 import org.example.controllers.ProductController;
@@ -81,11 +82,11 @@ class ProductSecurityTest {
     @Test
     void anonymous_cannotCreateUpdateOrDelete() throws Exception {
         mvc.perform(multipart("/api/products").param("name", "Pixel"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mvc.perform(multipart("/api/products/7").param("name", "Pixel").with(r -> { r.setMethod("PUT"); return r; }))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mvc.perform(delete("/api/products/7"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         verify(productService, never()).create(any());
         verify(productService, never()).update(anyInt(), any());
         verify(productService, never()).delete(anyInt());
@@ -103,5 +104,15 @@ class ProductSecurityTest {
     void admin_canDelete() throws Exception {
         mvc.perform(delete("/api/products/7")).andExpect(status().isNoContent());
         verify(productService).delete(7);
+    }
+
+    @Test
+    void expiredToken_onAPublicPage_isIgnored_butAProtectedOneAnswers401() throws Exception {
+        when(jwtService.getUsername("old")).thenThrow(new ExpiredJwtException(null, null, "expired"));
+        when(productService.search(null, null, null, 0, 12)).thenReturn(new PageDTO<>(List.of(), 0, 12, 0, 0));
+
+        mvc.perform(get("/api/products").header("Authorization", "Bearer old")).andExpect(status().isOk());
+        mvc.perform(delete("/api/products/7").header("Authorization", "Bearer old")).andExpect(status().isUnauthorized());
+        verify(productService, never()).delete(anyInt());
     }
 }

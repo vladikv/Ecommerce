@@ -2,7 +2,7 @@ import {useState} from "react";
 import {Link, NavLink, useNavigate} from "react-router-dom";
 import {useAuth} from "../../../auth/useAuth.ts";
 import {useCart} from "../../../cart/useCart.ts";
-import {endSession} from "../../../auth/session.ts";
+import {logout as endServerSession} from "../../../auth/session.ts";
 import {useToast} from "../../ui/toast/useToast.ts";
 import {cn} from "../../../utils/cn.ts";
 import {buttonClasses} from "../../ui/buttonStyles.ts";
@@ -32,7 +32,7 @@ const DefaultHeader = () => {
 
     const logout = () => {
         close();
-        endSession();
+        void endServerSession();
         toast.info("You have been logged out");
         navigate("/login");
     };
