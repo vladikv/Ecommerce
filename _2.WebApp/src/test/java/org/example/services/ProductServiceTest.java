@@ -12,6 +12,7 @@ import org.example.exception.ResourceNotFoundException;
 import org.example.mappers.ProductMapper;
 import org.example.repositories.CartItemRepository;
 import org.example.repositories.CategoryRepository;
+import org.example.repositories.OrderItemRepository;
 import org.example.repositories.ProductImageRepository;
 import org.example.repositories.ProductRepository;
 import org.example.storage.FileSaveFormat;
@@ -45,6 +46,7 @@ class ProductServiceTest {
     @Mock private ProductRepository productRepository;
     @Mock private ProductImageRepository productImageRepository;
     @Mock private CartItemRepository cartItemRepository;
+    @Mock private OrderItemRepository orderItemRepository;
     @Mock private CategoryRepository categoryRepository;
     @Mock private ProductMapper productMapper;
     @Mock private StorageService storageService;
@@ -188,8 +190,9 @@ class ProductServiceTest {
         service.delete(7);
 
         // Cart rows first, or the foreign key blocks the product delete.
-        var order = inOrder(cartItemRepository, productRepository);
+        var order = inOrder(cartItemRepository, orderItemRepository, productRepository);
         order.verify(cartItemRepository).deleteByProductId(7);
+        order.verify(orderItemRepository).detachProduct(7);
         order.verify(productRepository).delete(product);
         verify(storageService).removeFile("a.webp");
         verify(storageService).removeFile("b.webp");

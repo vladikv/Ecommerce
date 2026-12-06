@@ -7,11 +7,14 @@ import {useToast} from "../../ui/toast/useToast.ts";
 import {cn} from "../../../utils/cn.ts";
 import {buttonClasses} from "../../ui/buttonStyles.ts";
 
+/** auth: shown only when signed in; admin: only to admins. */
 const links = [
-    {to: "/", label: "Home", icon: "house", end: true, admin: false},
-    {to: "/products", label: "Catalog", icon: "grid", end: false, admin: false},
-    {to: "/admin/category/list", label: "Categories", icon: "tags", end: false, admin: true},
-    {to: "/admin/product/list", label: "Products", icon: "box-seam", end: false, admin: true},
+    {to: "/", label: "Home", icon: "house", end: true, admin: false, auth: false},
+    {to: "/products", label: "Catalog", icon: "grid", end: false, admin: false, auth: false},
+    {to: "/orders", label: "My orders", icon: "receipt", end: false, admin: false, auth: true},
+    {to: "/admin/category/list", label: "Categories", icon: "tags", end: false, admin: true, auth: true},
+    {to: "/admin/product/list", label: "Products", icon: "box-seam", end: false, admin: true, auth: true},
+    {to: "/admin/order/list", label: "Orders", icon: "clipboard-check", end: false, admin: true, auth: true},
 ];
 
 const navClass = ({isActive}: { isActive: boolean }) => cn(
@@ -48,7 +51,7 @@ const DefaultHeader = () => {
                     "order-last w-full flex-col gap-1 md:order-none md:flex md:w-auto md:flex-row",
                     menuOpen ? "flex" : "hidden",
                 )}>
-                    {links.filter(l => !l.admin || isAdmin).map(l => (
+                    {links.filter(l => (!l.admin || isAdmin) && (!l.auth || isAuth)).map(l => (
                         <li key={l.to}>
                             <NavLink to={l.to} end={l.end} className={navClass} onClick={close}>
                                 <i className={`bi bi-${l.icon}`} aria-hidden="true"/>{l.label}
