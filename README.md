@@ -13,7 +13,7 @@ A full-stack e-commerce admin platform built from scratch as a learning project.
 ## ✨ Key Features
 
 - 🔐 **JWT authentication** with role-based access control (USER / ADMIN) using Spring Security
-- 🛍️ **Public catalog**: product grid with prices and a category filter (`/products?category=<id>`), and a product page with a photo gallery, no login needed
+- 🛍️ **Public catalog**: product grid with prices, search, category filter, sorting and pages, all kept in the URL (`/products?category=2&q=phone&sort=price_asc&page=2`), and a product page with a photo gallery, no login needed
 - 🚪 **Sign up, log in, log out** on the frontend; `/admin/*` pages are guarded by role, expired sessions log out automatically
 - 📦 **Full REST API** with CRUD operations for products, categories, users, and images — documented via Swagger UI
 - 🖼️ **Automatic image resizing** on upload — generates 5 optimized sizes (150px → 1200px) using Thumbnailator
@@ -163,11 +163,27 @@ Ecommerce/
 | POST | `/api/categories` | Create category | Admin |
 | PUT | `/api/categories/{id}` | Update category | Admin |
 | DELETE | `/api/categories/{id}` | Delete category (409 if it still has products) | Admin |
-| GET | `/api/products` | Get all products; `?categoryId=` narrows to one category (404 if it does not exist) | No |
+| GET | `/api/products` | One page of products (see below) | No |
 | GET | `/api/products/{id}` | Get product by id | No |
 | POST | `/api/products` | Create product (multipart: `name`, `description`, `price`, `categoryId`, `images`...); `price` > 0, at most 2 decimals | Admin |
 | PUT | `/api/products/{id}` | Update product (same fields as create); keeps current images except `removeImageIds`, adds new `images` | Admin |
 | DELETE | `/api/products/{id}` | Delete product | Admin |
+
+### Product search
+`GET /api/products` takes optional query parameters and returns one page:
+
+| Parameter | Default | Meaning |
+|-----------|---------|---------|
+| `q` | — | Text in the name or description, case-insensitive |
+| `categoryId` | — | Only this category (404 if it does not exist) |
+| `sort` | `newest` | `newest`, `price_asc`, `price_desc` or `name` |
+| `page` | `0` | Page number, 0-based |
+| `size` | `12` | Products per page, 1–48 |
+
+```json
+{ "items": [ { "id": 7, "name": "Pixel 8", "price": 699.00, "...": "..." } ],
+  "page": 0, "size": 12, "totalItems": 31, "totalPages": 3 }
+```
 
 ### Errors
 All errors share one JSON format (`GlobalExceptionHandler`):

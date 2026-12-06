@@ -1,6 +1,11 @@
 import {useEffect, useState} from "react";
 import http_common from "../../../../http_common.ts";
 import {IProductItem} from "../types.ts";
+import {IPage} from "../../../../entities/Page.ts";
+import {useDebouncedValue} from "../../../../hooks/useDebouncedValue.ts";
+import Pagination from "../../../ui/Pagination.tsx";
+import {controlClass} from "../../../ui/fieldStyles.ts";
+import {cn} from "../../../../utils/cn.ts";
 import PageHeader from "../../../ui/PageHeader.tsx";
 import Button, {ButtonLink} from "../../../ui/Button.tsx";
 import Card from "../../../ui/Card.tsx";
@@ -13,20 +18,43 @@ import {imageUrl} from "../../../../utils/images.ts";
 import {formatPrice} from "../../../../utils/price.ts";
 import {getErrorMessage} from "../../../../utils/errors.ts";
 
+export const ADMIN_PAGE_SIZE = 20;
+
 const ProductListPage = () => {
     const toast = useToast();
-    const [list, setList] = useState<IProductItem[]>([]);
+    const [result, setResult] = useState<IPage<IProductItem>>();
+    const [page, setPage] = useState(1);
+    const [text, setText] = useState("");
+    const q = useDebouncedValue(text.trim());
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [toDelete, setToDelete] = useState<IProductItem | null>(null);
     const [deleting, setDeleting] = useState(false);
+    /** Bumped to load the same page again, e.g. after a delete. */
+    const [reloads, setReloads] = useState(0);
+
+    // A new search starts from the first page. The request for the old page is dropped below.
+    useEffect(() => setPage(1), [q]);
 
     useEffect(() => {
-        http_common.get<IProductItem[]>("/api/products")
-            .then(({data}) => setList(data))
-            .catch(err => setError(getErrorMessage(err, "Failed to load products")))
-            .finally(() => setLoading(false));
-    }, []);
+        let current = true;
+        setLoading(true);
+        setError("");
+        http_common.get<IPage<IProductItem>>("/api/products", {
+            params: {q: q || undefined, page: page - 1, size: ADMIN_PAGE_SIZE},
+        })
+            .then(({data}) => {
+                if (!current) return;
+                // The last product of the last page was deleted: show the page before it.
+                if (data.items.length === 0 && page > 1) setPage(p => p - 1);
+                else setResult(data);
+            })
+            .catch(err => current && setError(getErrorMessage(err, "Failed to load products")))
+            .finally(() => current && setLoading(false));
+        return () => { current = false; };
+    }, [q, page, reloads]);
+
+    const list = result?.items ?? [];
 
     const confirmDelete = async () => {
         if (!toDelete) return;
@@ -34,7 +62,7 @@ const ProductListPage = () => {
         try {
             await http_common.delete(`/api/products/${toDelete.id}`);
             toast.success(`Product "${toDelete.name}" deleted`);
-            setList(l => l.filter(p => p.id !== toDelete.id));
+            setReloads(n => n + 1);
         } catch (err) {
             toast.error(getErrorMessage(err, "Could not delete the product"));
         } finally {
@@ -47,16 +75,29 @@ const ProductListPage = () => {
 
     return (
         <>
-            <PageHeader title="Products" subtitle={loading || error ? undefined : `${list.length} in the store`}
+            <PageHeader title="Products" subtitle={!result || error ? undefined : `${result.totalItems} in the store`}
                         actions={newButton}/>
 
-            {loading ? <PageSpinner/>
+            {(q || list.length > 0) && (
+                <div className="relative mb-4 max-w-md">
+                    <i className="bi bi-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                       aria-hidden="true"/>
+                    <input type="search" value={text} onChange={e => setText(e.target.value)}
+                           placeholder="Search by name or description" aria-label="Search products"
+                           className={cn(controlClass(false), "pl-9")}/>
+                </div>
+            )}
+
+            {!result && loading ? <PageSpinner/>
                 : error ? <Alert>{error}</Alert>
-                    : list.length === 0 ? (
+                    : list.length === 0 && q ? (
+                        <EmptyState icon="search" title="Nothing found" description={`No products match “${q}”.`}/>
+                    ) : list.length === 0 ? (
                         <EmptyState icon="box-seam" title="No products yet"
                                     description="Add the first product with a few photos." action={newButton}/>
                     ) : (
-                        <Card className="overflow-x-auto">
+                        <>
+                        <Card className={cn("overflow-x-auto transition-opacity", loading && "opacity-60")} aria-busy={loading}>
                             <table className="w-full text-left text-sm">
                                 <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                                 <tr>
@@ -109,6 +150,8 @@ const ProductListPage = () => {
                                 </tbody>
                             </table>
                         </Card>
+                        <Pagination page={page} totalPages={result?.totalPages ?? 0} onChange={setPage} className="mt-6"/>
+                        </>
                     )}
 
             <ConfirmDialog
