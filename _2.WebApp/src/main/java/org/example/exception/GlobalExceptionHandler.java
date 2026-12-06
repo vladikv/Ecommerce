@@ -26,7 +26,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleValidation(BindException ex) {
         Map<String, String> errors = new LinkedHashMap<>();
         for (FieldError error : ex.getBindingResult().getFieldErrors()) {
-            errors.putIfAbsent(error.getField(), error.getDefaultMessage());
+            // A binding failure (e.g. "abc" for a number) carries a technical Spring message: replace it.
+            errors.putIfAbsent(error.getField(), error.isBindingFailure() ? "Invalid value" : error.getDefaultMessage());
         }
         return ResponseEntity.badRequest().body(ErrorResponse.validation(errors));
     }

@@ -52,6 +52,7 @@ const ProductEditPage = () => {
                         initialValues={{
                             name: product.name,
                             description: product.description ?? "",
+                            price: product.price > 0 ? String(product.price) : "",
                             categoryId: String(product.categoryId),
                             images: [],
                             removeImageIds: [],

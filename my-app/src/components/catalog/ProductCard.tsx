@@ -2,6 +2,7 @@ import {FC} from "react";
 import {Link} from "react-router-dom";
 import {IProductItem} from "../admin/product/types.ts";
 import {imageUrl} from "../../utils/images.ts";
+import {formatPrice} from "../../utils/price.ts";
 
 /** A product tile in the catalog grid; the whole card links to the product page. */
 const ProductCard: FC<{ product: IProductItem }> = ({product}) => {
@@ -22,6 +23,9 @@ const ProductCard: FC<{ product: IProductItem }> = ({product}) => {
                 <h2 className="font-semibold text-slate-900 group-hover:text-indigo-700">{product.name}</h2>
                 {product.description &&
                     <p className="line-clamp-2 text-sm text-slate-500">{product.description}</p>}
+                <p className={product.price > 0 ? "mt-auto pt-2 text-lg font-bold text-slate-900" : "mt-auto pt-2 text-sm text-slate-400"}>
+                    {formatPrice(product.price)}
+                </p>
             </div>
         </Link>
     );

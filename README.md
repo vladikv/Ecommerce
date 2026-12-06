@@ -13,7 +13,7 @@ A full-stack e-commerce admin platform built from scratch as a learning project.
 ## ✨ Key Features
 
 - 🔐 **JWT authentication** with role-based access control (USER / ADMIN) using Spring Security
-- 🛍️ **Public catalog**: product grid with category filter (`/products?category=<id>`) and a product page with a photo gallery, no login needed
+- 🛍️ **Public catalog**: product grid with prices and a category filter (`/products?category=<id>`), and a product page with a photo gallery, no login needed
 - 🚪 **Sign up, log in, log out** on the frontend; `/admin/*` pages are guarded by role, expired sessions log out automatically
 - 📦 **Full REST API** with CRUD operations for products, categories, users, and images — documented via Swagger UI
 - 🖼️ **Automatic image resizing** on upload — generates 5 optimized sizes (150px → 1200px) using Thumbnailator
@@ -165,8 +165,8 @@ Ecommerce/
 | DELETE | `/api/categories/{id}` | Delete category (409 if it still has products) | Admin |
 | GET | `/api/products` | Get all products; `?categoryId=` narrows to one category (404 if it does not exist) | No |
 | GET | `/api/products/{id}` | Get product by id | No |
-| POST | `/api/products` | Create product (multipart: `name`, `description`, `categoryId`, `images`...) | Admin |
-| PUT | `/api/products/{id}` | Update product; keeps current images except `removeImageIds`, adds new `images` | Admin |
+| POST | `/api/products` | Create product (multipart: `name`, `description`, `price`, `categoryId`, `images`...); `price` > 0, at most 2 decimals | Admin |
+| PUT | `/api/products/{id}` | Update product (same fields as create); keeps current images except `removeImageIds`, adds new `images` | Admin |
 | DELETE | `/api/products/{id}` | Delete product | Admin |
 
 ### Errors

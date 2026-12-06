@@ -5,7 +5,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.ColumnDefault;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Data
@@ -24,6 +26,11 @@ public class ProductEntity {
 
     @Column(name = "description", length = 4000, nullable = true)
     private String description;
+
+    /** Default 0 lets ddl-auto add the column to a table that already has products. */
+    @Column(name = "price", precision = 10, scale = 2, nullable = false)
+    @ColumnDefault("0")
+    private BigDecimal price;
 
     @ManyToOne
     @JoinColumn(name="category_id", nullable = false)

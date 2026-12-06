@@ -10,6 +10,7 @@ import ConfirmDialog from "../../../ui/ConfirmDialog.tsx";
 import {PageSpinner} from "../../../ui/Spinner.tsx";
 import {useToast} from "../../../ui/toast/useToast.ts";
 import {imageUrl} from "../../../../utils/images.ts";
+import {formatPrice} from "../../../../utils/price.ts";
 import {getErrorMessage} from "../../../../utils/errors.ts";
 
 const ProductListPage = () => {
@@ -60,6 +61,7 @@ const ProductListPage = () => {
                                 <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                                 <tr>
                                     <th scope="col" className="px-4 py-3">Product</th>
+                                    <th scope="col" className="px-4 py-3 text-right">Price</th>
                                     <th scope="col" className="hidden px-4 py-3 sm:table-cell">Category</th>
                                     <th scope="col" className="hidden px-4 py-3 md:table-cell">Photos</th>
                                     <th scope="col" className="px-4 py-3 text-right"><span className="sr-only">Actions</span></th>
@@ -83,6 +85,11 @@ const ProductListPage = () => {
                                                         <p className="line-clamp-1 max-w-xs text-xs text-slate-500">{product.description}</p>
                                                     </div>
                                                 </div>
+                                            </td>
+                                            <td className={product.price > 0
+                                                ? "whitespace-nowrap px-4 py-3 text-right font-medium text-slate-900"
+                                                : "whitespace-nowrap px-4 py-3 text-right text-xs text-amber-600"}>
+                                                {formatPrice(product.price)}
                                             </td>
                                             <td className="hidden px-4 py-3 sm:table-cell">
                                                 <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">

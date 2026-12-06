@@ -12,7 +12,7 @@ const mockedGet = vi.mocked(http_common.get);
 const mockedDelete = vi.mocked(http_common.delete);
 
 const pixel = {
-    id: 7, name: "Pixel", description: "Phone", categoryId: 1, categoryName: "Phones",
+    id: 7, name: "Pixel", description: "Phone", price: 499.99, categoryId: 1, categoryName: "Phones",
     images: [{id: 11, productId: 7, image: "a.webp"}],
 };
 
@@ -27,6 +27,7 @@ describe("ProductListPage", () => {
 
         expect(await screen.findByText("Pixel")).toBeInTheDocument();
         expect(screen.getByText("Phones")).toBeInTheDocument();
+        expect(screen.getByText(/^499,99\s₴$/)).toBeInTheDocument();
         expect(screen.getByRole("link", {name: /edit/i})).toHaveAttribute("href", "/admin/product/edit/7");
         expect(screen.getByRole("link", {name: /new product/i})).toHaveAttribute("href", "/admin/product/create");
     });

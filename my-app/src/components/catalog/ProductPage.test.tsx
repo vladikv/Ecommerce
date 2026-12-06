@@ -13,7 +13,7 @@ vi.mock("../../http_common.ts", () => ({
 const mockedGet = vi.mocked(http_common.get);
 
 const pixel = {
-    id: 7, name: "Pixel", description: "Good camera", categoryId: 1, categoryName: "Phones",
+    id: 7, name: "Pixel", description: "Good camera", price: 499.99, categoryId: 1, categoryName: "Phones",
     images: [{id: 11, productId: 7, image: "a.webp"}, {id: 12, productId: 7, image: "b.webp"}],
 };
 
@@ -33,6 +33,7 @@ describe("ProductPage", () => {
 
         expect(await screen.findByRole("heading", {name: "Pixel"})).toBeInTheDocument();
         expect(screen.getByText("Good camera")).toBeInTheDocument();
+        expect(screen.getByText(/^499,99\s₴$/)).toBeInTheDocument();
         expect(mockedGet).toHaveBeenCalledWith("/api/products/7");
         const categoryLinks = screen.getAllByRole("link", {name: "Phones"});
         categoryLinks.forEach(l => expect(l).toHaveAttribute("href", "/products?category=1"));
