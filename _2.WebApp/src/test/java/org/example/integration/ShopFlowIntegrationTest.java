@@ -100,6 +100,23 @@ class ShopFlowIntegrationTest extends ApiIntegrationTest {
     }
 
     @Test
+    void uploadedImagesAreServedInEverySizeToAnyone() {
+        // The uploads go to a temporary store.location here, not ./uploading: /images must follow it.
+        var admin = admin().token();
+        var image = createProduct(admin, createCategory(admin), "Lamp " + UUID.randomUUID(), "20")
+                .get("images").get(0).get("image").asText();
+
+        for (int size : new int[]{32, 150, 300, 600, 1200}) {
+            var response = http.getForEntity("/images/" + size + "_" + image, byte[].class);
+            assertThat(response.getStatusCode()).as("size %d", size).isEqualTo(HttpStatus.OK);
+            assertThat(response.getHeaders().getContentType()).hasToString("image/webp");
+            assertThat(response.getBody()).isNotEmpty();
+        }
+        assertThat(http.getForEntity("/images/150_missing.webp", byte[].class).getStatusCode())
+                .isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
     void checkoutWithAnEmptyCartIsRefused() {
         var customer = register(uniqueEmail("empty")).token();
         assertThat(post("/api/orders", customer, delivery()).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);

@@ -439,6 +439,7 @@ the backend run without Docker reads `_2.WebApp/.env` or the environment.
 | `SERVER_PORT` | `8081` | |
 | `ADMIN_EMAIL` | `admin@gmail.com` | First admin, created on an empty database |
 | `ADMIN_PASSWORD` | generated, printed in the log once | |
+| `STORE_LOCATION` | `uploading` (next to where the backend runs) | Folder for uploaded images; they are served from it at `/images/**` |
 | `ACCESS_TOKEN_MINUTES` | `15` | Access token lifetime |
 | `REFRESH_TOKEN_DAYS` | `30` | How long you stay signed in without using the site |
 | `ALLOWED_ORIGINS` | `http://localhost:5173,http://localhost:3000` | Frontend addresses allowed to call the API with cookies, comma-separated (no `*`) |
