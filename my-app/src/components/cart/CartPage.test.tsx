@@ -45,6 +45,7 @@ describe("CartPage", () => {
         expect(screen.getByText(/^1\s000,00\s₴$/)).toBeInTheDocument();
         expect(screen.getByTestId("cart-total")).toHaveTextContent(/2\s200,00\s₴/);
         expect(mockedGet).toHaveBeenCalledWith("/api/cart");
+        expect(screen.getByRole("link", {name: /checkout/i})).toHaveAttribute("href", "/checkout");
     });
 
     it("changes the quantity with the + and − buttons", async () => {

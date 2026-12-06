@@ -14,6 +14,7 @@ import org.example.exception.ResourceNotFoundException;
 import org.example.mappers.ProductMapper;
 import org.example.repositories.CartItemRepository;
 import org.example.repositories.CategoryRepository;
+import org.example.repositories.OrderItemRepository;
 import org.example.repositories.ProductImageRepository;
 import org.example.repositories.ProductRepository;
 import org.springframework.data.domain.PageRequest;
@@ -37,6 +38,7 @@ public class ProductService {
     private final ProductRepository productRepository;
     private final ProductImageRepository productImageRepository;
     private final CartItemRepository cartItemRepository;
+    private final OrderItemRepository orderItemRepository;
     private final CategoryRepository categoryRepository;
     private final ProductMapper productMapper;
     private final StorageService storageService;
@@ -122,6 +124,7 @@ public class ProductService {
         var product = findProduct(id);
         var files = product.getImages().stream().map(ProductImageEntity::getImage).toList();
         cartItemRepository.deleteByProductId(id); // otherwise the cart rows block the delete (foreign key)
+        orderItemRepository.detachProduct(id);    // past orders keep their copy of name and price
         productRepository.delete(product); // images are removed by cascade
         files.forEach(storageService::removeFile);
     }

@@ -17,6 +17,11 @@ import AuthInterceptor from "./auth/AuthInterceptor.tsx";
 import RequireAuth from "./auth/RequireAuth.tsx";
 import CartLoader from "./cart/CartLoader.tsx";
 import CartPage from "./components/cart/CartPage.tsx";
+import CheckoutPage from "./components/checkout/CheckoutPage.tsx";
+import MyOrdersPage from "./components/orders/MyOrdersPage.tsx";
+import OrderPage from "./components/orders/OrderPage.tsx";
+import AdminOrderListPage from "./components/admin/order/AdminOrderListPage.tsx";
+import AdminOrderPage from "./components/admin/order/AdminOrderPage.tsx";
 
 function App() {
     return (
@@ -33,6 +38,9 @@ function App() {
 
                     <Route element={<RequireAuth/>}>
                         <Route path="cart" element={<CartPage/>}/>
+                        <Route path="checkout" element={<CheckoutPage/>}/>
+                        <Route path="orders" element={<MyOrdersPage/>}/>
+                        <Route path="orders/:id" element={<OrderPage/>}/>
                     </Route>
 
                     <Route path="admin" element={<RequireAdmin/>}>
@@ -45,6 +53,10 @@ function App() {
                             <Route path="list" element={<ProductListPage/>}/>
                             <Route path="create" element={<ProductCreatePage/>}/>
                             <Route path="edit/:id" element={<ProductEditPage/>}/>
+                        </Route>
+                        <Route path="order">
+                            <Route path="list" element={<AdminOrderListPage/>}/>
+                            <Route path=":id" element={<AdminOrderPage/>}/>
                         </Route>
                     </Route>
 

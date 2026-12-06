@@ -15,19 +15,23 @@ describe("DefaultHeader", () => {
         expect(screen.getByRole("link", {name: /log in/i})).toBeInTheDocument();
         expect(screen.getByRole("link", {name: /sign up/i})).toBeInTheDocument();
         expect(screen.queryByRole("link", {name: /categories/i})).not.toBeInTheDocument();
+        expect(screen.queryByRole("link", {name: /my orders/i})).not.toBeInTheDocument();
     });
 
     it("hides admin links from a regular user", () => {
         startSession(userToken());
         renderWithProviders(<DefaultHeader/>);
         expect(screen.getByText("user@gmail.com")).toBeInTheDocument();
+        expect(screen.getByRole("link", {name: /my orders/i})).toHaveAttribute("href", "/orders");
         expect(screen.queryByRole("link", {name: /categories/i})).not.toBeInTheDocument();
+        expect(screen.queryByRole("link", {name: /^orders$/i})).not.toBeInTheDocument();
     });
 
     it("shows admin links to an admin and logs out", () => {
         startSession(adminToken());
         renderWithProviders(<DefaultHeader/>);
         expect(screen.getByRole("link", {name: /categories/i})).toBeInTheDocument();
+        expect(screen.getByRole("link", {name: /^orders$/i})).toHaveAttribute("href", "/admin/order/list");
 
         fireEvent.click(screen.getByRole("button", {name: /log out/i}));
 

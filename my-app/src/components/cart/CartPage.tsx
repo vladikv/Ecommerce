@@ -145,7 +145,8 @@ const CartPage = () => {
                             <dt>Total</dt><dd data-testid="cart-total">{formatPrice(cart.totalPrice)}</dd>
                         </div>
                     </dl>
-                    <ButtonLink to="/products" variant="secondary" className="mt-5 w-full">Continue shopping</ButtonLink>
+                    <ButtonLink to="/checkout" icon="bag-check" className="mt-5 w-full">Checkout</ButtonLink>
+                    <ButtonLink to="/products" variant="secondary" className="mt-2 w-full">Continue shopping</ButtonLink>
                 </Card>
             </div>
 

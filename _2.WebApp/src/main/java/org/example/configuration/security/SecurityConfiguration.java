@@ -30,6 +30,7 @@ public class SecurityConfiguration {
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                                 .requestMatchers("/").permitAll()
+                                .requestMatchers("/api/account/me").authenticated()
                                 .requestMatchers("/api/account/**").permitAll()
                                 .requestMatchers("/uploading/**").permitAll()
                                 .requestMatchers("/images/**").permitAll()
@@ -44,6 +45,7 @@ public class SecurityConfiguration {
                                 .requestMatchers("/api/categories/**").hasAuthority(Roles.Admin)
                                 .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
                                 .requestMatchers("/api/products/**").hasAuthority(Roles.Admin)
+                                .requestMatchers("/api/admin/**").hasAuthority(Roles.Admin)
                                 .anyRequest().authenticated()
                 )
                 .sessionManagement(it->it.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

@@ -15,6 +15,7 @@ A full-stack e-commerce admin platform built from scratch as a learning project.
 - 🔐 **JWT authentication** with role-based access control (USER / ADMIN) using Spring Security
 - 🛍️ **Public catalog**: product grid with prices, search, category filter, sorting and pages, all kept in the URL (`/products?category=2&q=phone&sort=price_asc&page=2`), and a product page with a photo gallery, no login needed
 - 🛒 **Cart** kept on the server for signed-in users (it follows them between devices): add from the product page, change quantities, remove, clear; item count in the header
+- 📦 **Orders**: checkout from the cart (delivery details, pay on delivery), "My orders" with cancel while new, and an admin order list with status changes (New → Shipped → Delivered, or Cancelled). Prices are copied at checkout, so later edits do not change past orders
 - 🚪 **Sign up, log in, log out** on the frontend; `/admin/*` pages are guarded by role, expired sessions log out automatically
 - 📦 **Full REST API** with CRUD operations for products, categories, users, and images — documented via Swagger UI
 - 🖼️ **Automatic image resizing** on upload — generates 5 optimized sizes (150px → 1200px) using Thumbnailator
@@ -174,6 +175,14 @@ Ecommerce/
 | PUT | `/api/cart/items/{productId}` | Set `{quantity}` (1–99) | User |
 | DELETE | `/api/cart/items/{productId}` | Remove one product | User |
 | DELETE | `/api/cart` | Empty the cart | User |
+| GET | `/api/account/me` | The signed-in user's email, name and phone | User |
+| POST | `/api/orders` | Place an order from the cart `{fullName, phone, address, comment?}`; empties the cart (409 if it is empty) | User |
+| GET | `/api/orders` | The user's own orders, newest first | User |
+| GET | `/api/orders/{id}` | One of the user's own orders (404 for someone else's) | User |
+| POST | `/api/orders/{id}/cancel` | Cancel an own order while it is `NEW` (409 otherwise) | User |
+| GET | `/api/admin/orders` | All orders, newest first; `?status=NEW` filters, `page`/`size` page | Admin |
+| GET | `/api/admin/orders/{id}` | Any order | Admin |
+| PUT | `/api/admin/orders/{id}/status` | `{status}`: NEW → SHIPPED / CANCELLED, SHIPPED → DELIVERED / CANCELLED (409 otherwise) | Admin |
 
 ### Product search
 `GET /api/products` takes optional query parameters and returns one page:

@@ -5,10 +5,12 @@ import org.example.configuration.security.JwtService;
 import org.example.constants.Roles;
 import org.example.dto.account.AuthResponseDto;
 import org.example.dto.account.LoginDto;
+import org.example.dto.account.ProfileDTO;
 import org.example.dto.account.RegisterDTO;
 import org.example.entities.UserEntity;
 import org.example.entities.UserRoleEntity;
 import org.example.exception.EmailAlreadyExistsException;
+import org.example.exception.ResourceNotFoundException;
 import org.example.mappers.AccountMapper;
 import org.example.repositories.RoleRepository;
 import org.example.repositories.UserRepository;
@@ -28,6 +30,11 @@ public class AccountService {
     private final AccountMapper accountMapper;
     private final RoleRepository roleRepository;
     private final UserRoleRepository userRoleRepository;
+
+    public ProfileDTO profile(String email) {
+        var user = userRepository.findByEmail(email).orElseThrow(() -> new ResourceNotFoundException("User", email));
+        return new ProfileDTO(user.getEmail(), user.getFirstName(), user.getLastName(), user.getPhone());
+    }
 
     public AuthResponseDto login(LoginDto request) {
         // Same exception for unknown email and wrong password: do not reveal which accounts exist
