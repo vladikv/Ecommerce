@@ -1,6 +1,8 @@
 export enum AuthUserActionType {
     LOGIN_USER = "AUTH_LOGIN_USER",
     LOGOUT_USER = "AUTH_LOGOUT_USER",
+    /** The page-load session check finished (signed in or not). */
+    SESSION_CHECKED = "AUTH_SESSION_CHECKED",
 }
 
 export interface IUser {
@@ -18,6 +20,8 @@ export interface ITokenClaims extends IUser {
 export interface IAuthUser {
     isAuth: boolean;
     user?: IUser;
+    /** False until the app has asked the server whether a session exists; guards wait for it. */
+    ready: boolean;
 }
 
 export interface IRegister {
@@ -46,4 +50,8 @@ export interface LogoutUserAction {
     type: AuthUserActionType.LOGOUT_USER
 }
 
-export type AuthUserActions = LoginSuccessAction|LogoutUserAction;
+export interface SessionCheckedAction {
+    type: AuthUserActionType.SESSION_CHECKED
+}
+
+export type AuthUserActions = LoginSuccessAction|LogoutUserAction|SessionCheckedAction;

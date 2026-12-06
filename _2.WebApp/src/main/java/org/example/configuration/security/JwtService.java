@@ -11,7 +11,10 @@ import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import org.example.entities.UserEntity;
 import org.example.repositories.UserRoleRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+
+import java.time.Duration;
 import org.springframework.stereotype.Service;
 
 import java.security.Key;
@@ -25,16 +28,24 @@ public class JwtService {
     private final UserRoleRepository userRoleRepository;
     private final String jwtSecret;  // Base64 key used to sign the token, read from the JWT_SECRET environment variable.
     private final String jwtIssuer;  // Identifies the token issuer.
+    private final Duration accessTokenLifetime; // Short: a refresh token (cookie) gets a new one.
 
+    public JwtService(UserRoleRepository userRoleRepository, String jwtSecret, String jwtIssuer) {
+        this(userRoleRepository, jwtSecret, jwtIssuer, 15);
+    }
+
+    @Autowired
     public JwtService(UserRoleRepository userRoleRepository,
                       @Value("${jwt.secret}") String jwtSecret,
-                      @Value("${jwt.issuer}") String jwtIssuer) {
+                      @Value("${jwt.issuer}") String jwtIssuer,
+                      @Value("${jwt.access-token-minutes:15}") long accessTokenMinutes) {
         if (jwtSecret == null || jwtSecret.isBlank()) {
             throw new IllegalStateException("JWT_SECRET environment variable is not set");
         }
         this.userRoleRepository = userRoleRepository;
         this.jwtSecret = jwtSecret;
         this.jwtIssuer = jwtIssuer;
+        this.accessTokenLifetime = Duration.ofMinutes(accessTokenMinutes);
     }
 
     // Generates a JWT token for the specified user.
@@ -50,7 +61,7 @@ public class JwtService {
                         .map((role) -> role.getRole().getName()).toArray(String []:: new))
                 .setIssuer(jwtIssuer) // Sets the token issuer.
                 .setIssuedAt(new Date(System.currentTimeMillis()))  // Sets when the token was created.
-                .setExpiration(new Date(System.currentTimeMillis() + 7 * 24 * 60 * 60 * 1000)) // 1 week token lifetime.
+                .setExpiration(new Date(System.currentTimeMillis() + accessTokenLifetime.toMillis()))
                 .signWith(getSignInKey(), SignatureAlgorithm.HS256)  // Signs the token with the secret key.
                 .compact();
     }

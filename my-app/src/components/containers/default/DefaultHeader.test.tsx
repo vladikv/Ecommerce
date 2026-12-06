@@ -1,14 +1,20 @@
 import {fireEvent, screen} from "@testing-library/react";
-import {afterEach, describe, expect, it} from "vitest";
+import {afterEach, beforeEach, describe, expect, it} from "vitest";
 import DefaultHeader from "./DefaultHeader.tsx";
 import {endSession, startSession} from "../../../auth/session.ts";
 import {adminToken, userToken} from "../../../test/token.ts";
 import {renderWithProviders} from "../../../test/render.tsx";
 import {store} from "../../../store";
 import {CartActionType} from "../../../entities/Cart.ts";
+import {fakeServer} from "../../../test/fakeServer.ts";
 
 describe("DefaultHeader", () => {
-    afterEach(() => endSession());
+    let server: ReturnType<typeof fakeServer>;
+    beforeEach(() => { server = fakeServer(() => ({status: 204})); });
+    afterEach(() => {
+        server.restore();
+        endSession();
+    });
 
     it("shows Log in and Sign up to guests and hides admin links", () => {
         renderWithProviders(<DefaultHeader/>);
@@ -36,8 +42,9 @@ describe("DefaultHeader", () => {
         fireEvent.click(screen.getByRole("button", {name: /log out/i}));
 
         expect(store.getState().auth.isAuth).toBe(false);
-        expect(localStorage.token).toBeUndefined();
         expect(screen.getByRole("link", {name: /log in/i})).toBeInTheDocument();
+        // The server revokes the refresh token and clears the cookie.
+        expect(server.calls.map(c => c.url)).toEqual(["/api/account/logout"]);
     });
 
     it("shows the number of items in the cart and forgets it on logout", () => {

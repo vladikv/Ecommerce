@@ -7,9 +7,13 @@ import {Provider} from "react-redux";
 import {store} from "./store";
 import ToastProvider from "./components/ui/toast/ToastProvider.tsx";
 import {restoreSession} from "./auth/session.ts";
+import {installSessionRefresh} from "./auth/refreshInterceptor.ts";
+import http_common from "./http_common.ts";
 
-// Log back in from the saved token, unless it has expired.
-restoreSession();
+// Expired access tokens are renewed with the refresh cookie and the request repeated.
+installSessionRefresh(http_common);
+// Sign back in from the refresh cookie, if there is a session (guards wait for this).
+void restoreSession();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
     <Provider store={store}>

@@ -7,8 +7,8 @@ import {endSession, loginUrl} from "./session.ts";
 import {useToast} from "../components/ui/toast/useToast.ts";
 
 /**
- * Reacts to auth errors from any request:
- * 401 while logged in → the token is no longer valid: log out and go to login;
+ * Reacts to auth errors from any request (expired access tokens were already refreshed by installSessionRefresh):
+ * 401 for a signed-in request → the session is over: log out and go to login;
  * 403 → the user lacks the role: tell them.
  */
 const AuthInterceptor = () => {
@@ -20,7 +20,8 @@ const AuthInterceptor = () => {
     useEffect(() => {
         const id = http_common.interceptors.response.use(undefined, (err) => {
             const status = axios.isAxiosError(err) ? err.response?.status : undefined;
-            if (status === 401 && store.getState().auth.isAuth) {
+            const signedIn = axios.isAxiosError(err) && !!err.config?.headers?.Authorization && !err.config.skipAuthRefresh;
+            if (status === 401 && (store.getState().auth.isAuth || signedIn)) {
                 endSession();
                 toast.info("Your session has expired. Please log in again.");
                 navigate(loginUrl(path), {replace: true});

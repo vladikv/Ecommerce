@@ -3,7 +3,8 @@ package org.example.services;
 import lombok.RequiredArgsConstructor;
 import org.example.configuration.security.JwtService;
 import org.example.constants.Roles;
-import org.example.dto.account.AuthResponseDto;
+import org.example.auth.RefreshTokenService;
+import org.example.dto.account.AuthSession;
 import org.example.dto.account.LoginDto;
 import org.example.dto.account.ProfileDTO;
 import org.example.dto.account.RegisterDTO;
@@ -30,28 +31,27 @@ public class AccountService {
     private final AccountMapper accountMapper;
     private final RoleRepository roleRepository;
     private final UserRoleRepository userRoleRepository;
+    private final RefreshTokenService refreshTokenService;
 
     public ProfileDTO profile(String email) {
         var user = userRepository.findByEmail(email).orElseThrow(() -> new ResourceNotFoundException("User", email));
         return new ProfileDTO(user.getEmail(), user.getFirstName(), user.getLastName(), user.getPhone());
     }
 
-    public AuthResponseDto login(LoginDto request) {
+    @Transactional
+    public AuthSession login(LoginDto request) {
         // Same exception for unknown email and wrong password: do not reveal which accounts exist
         var user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new BadCredentialsException("Invalid email or password");
         }
-        var jwtToken = jwtService.generateAccessToken(user);
-        return AuthResponseDto.builder()
-                .token(jwtToken)
-                .build();
+        return startSession(user);
     }
 
     /** Creates the account with the "user" role and logs it in right away. */
     @Transactional
-    public AuthResponseDto register(RegisterDTO request) {
+    public AuthSession register(RegisterDTO request) {
         if (userRepository.findByEmail(request.getEmail()).isPresent()) {
             throw new EmailAlreadyExistsException(request.getEmail());
         }
@@ -63,8 +63,27 @@ public class AccountService {
         newUser.setPassword(passwordEncoder.encode(request.getPassword()));
         userRepository.save(newUser);
         userRoleRepository.save(UserRoleEntity.builder().user(newUser).role(userRole).build());
-        return AuthResponseDto.builder()
-                .token(jwtService.generateAccessToken(newUser))
-                .build();
+        return startSession(newUser);
+    }
+
+    /**
+     * A new access token (and a new refresh token) for a valid refresh token.
+     * Not @Transactional on purpose: when rotate() detects a stolen token it revokes every session and then
+     * throws; an outer transaction here would roll that revocation back.
+     */
+    public AuthSession refresh(String refreshToken) {
+        var rotation = refreshTokenService.rotate(refreshToken);
+        return new AuthSession(jwtService.generateAccessToken(rotation.user()), rotation.refreshToken(),
+                refreshTokenService.lifetime());
+    }
+
+    @Transactional
+    public void logout(String refreshToken) {
+        refreshTokenService.revoke(refreshToken);
+    }
+
+    private AuthSession startSession(UserEntity user) {
+        return new AuthSession(jwtService.generateAccessToken(user), refreshTokenService.issue(user),
+                refreshTokenService.lifetime());
     }
 }

@@ -1,6 +1,15 @@
 package org.example.controllers;
 
-import org.example.dto.account.AuthResponseDto;
+import jakarta.servlet.http.Cookie;
+import org.example.auth.RefreshCookies;
+import org.example.dto.account.AuthSession;
+import org.example.exception.InvalidRefreshTokenException;
+import java.time.Duration;
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+
 import org.example.exception.EmailAlreadyExistsException;
 import org.example.exception.GlobalExceptionHandler;
 import org.example.services.AccountService;
@@ -20,6 +29,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** HTTP-level tests: request validation and error mapping, without Spring context or database. */
 class AccountControllerWebTest {
 
+    private static AuthSession session(String access, String refresh) {
+        return new AuthSession(access, refresh, Duration.ofDays(30));
+    }
+
+
     private final AccountService accountService = mock(AccountService.class);
     private MockMvc mvc;
 
@@ -28,7 +42,7 @@ class AccountControllerWebTest {
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new AccountController(accountService))
+        mvc = MockMvcBuilders.standaloneSetup(new AccountController(accountService, new RefreshCookies(false, "Lax")))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }
@@ -48,11 +62,14 @@ class AccountControllerWebTest {
 
     @Test
     void register_valid_returns201WithToken() throws Exception {
-        when(accountService.register(any())).thenReturn(AuthResponseDto.builder().token("jwt-token").build());
+        when(accountService.register(any())).thenReturn(session("jwt-token", "refresh-1"));
 
         mvc.perform(post("/api/account/register").contentType(MediaType.APPLICATION_JSON).content(VALID_REGISTER))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.token").value("jwt-token"));
+                .andExpect(jsonPath("$.token").value("jwt-token"))
+                .andExpect(jsonPath("$.refreshToken").doesNotExist())
+                .andExpect(cookie().value("refresh_token", "refresh-1"))
+                .andExpect(cookie().httpOnly("refresh_token", true));
         verify(accountService).register(any());
     }
 
@@ -77,12 +94,44 @@ class AccountControllerWebTest {
 
     @Test
     void login_valid_returnsToken() throws Exception {
-        when(accountService.login(any())).thenReturn(new AuthResponseDto("jwt"));
+        when(accountService.login(any())).thenReturn(session("jwt", "refresh-1"));
 
         mvc.perform(post("/api/account/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"admin@gmail.com\",\"password\":\"secret\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.token").value("jwt"));
+                .andExpect(jsonPath("$.token").value("jwt"))
+                .andExpect(header().string("Set-Cookie", allOf(
+                        containsString("refresh_token=refresh-1"), containsString("HttpOnly"),
+                        containsString("Path=/api/account"), containsString("SameSite=Lax"),
+                        containsString("Max-Age=" + Duration.ofDays(30).toSeconds()))));
+    }
+
+    @Test
+    void refresh_withTheCookie_returnsANewAccessToken_andReplacesTheCookie() throws Exception {
+        when(accountService.refresh("refresh-1")).thenReturn(session("jwt-2", "refresh-2"));
+
+        mvc.perform(post("/api/account/refresh").cookie(new Cookie("refresh_token", "refresh-1")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("jwt-2"))
+                .andExpect(cookie().value("refresh_token", "refresh-2"));
+    }
+
+    @Test
+    void refresh_whenTheSessionIsOver_returns401_andClearsTheCookie() throws Exception {
+        when(accountService.refresh(null)).thenThrow(new InvalidRefreshTokenException("No session"));
+
+        mvc.perform(post("/api/account/refresh"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("Your session has ended. Please log in again."))
+                .andExpect(cookie().maxAge("refresh_token", 0));
+    }
+
+    @Test
+    void logout_revokesTheSession_andClearsTheCookie() throws Exception {
+        mvc.perform(post("/api/account/logout").cookie(new Cookie("refresh_token", "refresh-1")))
+                .andExpect(status().isNoContent())
+                .andExpect(cookie().maxAge("refresh_token", 0));
+        verify(accountService).logout("refresh-1");
     }
 
     @Test

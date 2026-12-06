@@ -1,5 +1,6 @@
 package org.example.controllers;
 
+import org.example.auth.RefreshCookies;
 import org.example.configuration.CorsConfig;
 import org.example.configuration.security.JwtService;
 import org.example.configuration.security.SecurityConfiguration;
@@ -36,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Who may call the order endpoints, through the real security chain. */
 @WebMvcTest({OrderController.class, AdminOrderController.class, AccountController.class})
-@Import({SecurityConfiguration.class, CorsConfig.class, GlobalExceptionHandler.class})
+@Import({SecurityConfiguration.class, CorsConfig.class, GlobalExceptionHandler.class, RefreshCookies.class})
 class OrderControllerSecurityTest {
 
     @Autowired private MockMvc mvc;
@@ -60,9 +61,9 @@ class OrderControllerSecurityTest {
     @Test
     void anonymous_cannotOrder_seeOrders_orTheirProfile() throws Exception {
         mvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON).content(CHECKOUT))
-                .andExpect(status().isForbidden());
-        mvc.perform(get("/api/orders")).andExpect(status().isForbidden());
-        mvc.perform(get("/api/account/me")).andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/orders")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/account/me")).andExpect(status().isUnauthorized());
         verifyNoInteractions(orderService, accountService);
     }
 

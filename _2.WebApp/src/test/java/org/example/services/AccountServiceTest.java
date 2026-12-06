@@ -15,6 +15,7 @@ import org.example.repositories.UserRoleRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.example.auth.RefreshTokenService;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -37,6 +38,7 @@ class AccountServiceTest {
     @Mock private AccountMapper accountMapper;
     @Mock private RoleRepository roleRepository;
     @Mock private UserRoleRepository userRoleRepository;
+    @Mock private RefreshTokenService refreshTokenService;
 
     @InjectMocks private AccountService accountService;
 
@@ -50,10 +52,12 @@ class AccountServiceTest {
         when(userRepository.findByEmail("admin@gmail.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("secret", "hashed")).thenReturn(true);
         when(jwtService.generateAccessToken(user)).thenReturn("jwt-token");
+        when(refreshTokenService.issue(user)).thenReturn("refresh-token");
 
         var result = accountService.login(new LoginDto("admin@gmail.com", "secret"));
 
-        assertThat(result.getToken()).isEqualTo("jwt-token");
+        assertThat(result.accessToken()).isEqualTo("jwt-token");
+        assertThat(result.refreshToken()).isEqualTo("refresh-token");
     }
 
     @Test
@@ -64,6 +68,7 @@ class AccountServiceTest {
         assertThatThrownBy(() -> accountService.login(new LoginDto("admin@gmail.com", "wrong")))
                 .isInstanceOf(BadCredentialsException.class);
         verify(jwtService, never()).generateAccessToken(any());
+        verifyNoInteractions(refreshTokenService);
     }
 
     @Test
@@ -106,7 +111,8 @@ class AccountServiceTest {
         assertThat(roleCaptor.getValue().getUser()).isSameAs(newUser);
         assertThat(roleCaptor.getValue().getRole().getName()).isEqualTo(Roles.User);
 
-        assertThat(result.getToken()).isEqualTo("jwt-token");
+        assertThat(result.accessToken()).isEqualTo("jwt-token");
+        verify(refreshTokenService).issue(newUser);
     }
 
     @Test

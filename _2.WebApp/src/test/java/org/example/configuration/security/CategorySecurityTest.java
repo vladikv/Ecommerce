@@ -58,11 +58,11 @@ class CategorySecurityTest {
     @Test
     void anonymous_cannotCreateUpdateOrDelete() throws Exception {
         mvc.perform(multipart("/api/categories").param("name", "Phones"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mvc.perform(multipart("/api/categories/1").param("name", "Phones").with(r -> { r.setMethod("PUT"); return r; }))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mvc.perform(delete("/api/categories/1"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         verifyNoInteractions(storageService);
         verify(categoryRepository, never()).deleteById(any());
         verify(categoryRepository, never()).delete(any());
